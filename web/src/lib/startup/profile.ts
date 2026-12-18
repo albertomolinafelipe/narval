@@ -1,16 +1,88 @@
 import { z } from "zod";
-import { zFounder, zStartup, zUpdateStartupRequest } from "../api/gen/zod.gen";
-import type { UpdateStartupRequest } from "../api/gen";
+import { FUNDING_ROUNDS, INDUSTRIES, STAGES } from "../enums";
 import type {
   EditProfileMutationVariables,
   ProfileFieldsFragment,
 } from "../graphql/generated";
 
-const profile = zStartup.extend({
+const founder = z.object({
+  name: z.string(),
+  photo_url: z.string().optional(),
+  linkedin: z.string().optional(),
+});
+export type Founder = z.infer<typeof founder>;
+
+// Read and write contracts share the editable fields. Keep owner, badge and
+// storage columns out of arbitrary patches; uploads have a dedicated mutation.
+const editable = z.strictObject({
+  name: z.string(),
+  tagline: z.string(),
+  description: z.string(),
+  about: z.string(),
+  video_url: z.string(),
+  milestones: z.string(),
+  website: z.string(),
+  stage: z.enum(STAGES),
+  industry: z.enum(INDUSTRIES),
+  team_size: z.int(),
+  location: z.string(),
+  founded_year: z.int(),
+  tech_stack: z.string(),
+  product_links: z.string(),
+  gallery: z.string(),
+  product_status: z.string(),
+  features: z.string(),
+  linkedin: z.string(),
+  twitter: z.string(),
+  github: z.string(),
+  instagram: z.string(),
+  is_raising: z.boolean(),
+  current_round: z.enum(FUNDING_ROUNDS),
+  funding_ask: z.string(),
+  funding_use: z.string(),
+  is_hiring: z.boolean(),
+  open_roles: z.string(),
+  contributing_text: z.string(),
+  contact_general: z.string(),
+  contact_funding: z.string(),
+  contact_talent: z.string(),
+  profile_setup: z.boolean(),
+});
+
+const patch = editable
+  .extend({
+    name: z.string().min(2).max(100),
+    tagline: z.string().max(160),
+    description: z.string().max(1000),
+    about: z.string().max(5000),
+    video_url: z.string().max(500),
+    milestones: z.string().max(20000),
+    product_status: z.string().max(20),
+    features: z.string().max(4000),
+    founders: z.string(),
+  })
+  .partial();
+export type StartupPatch = z.infer<typeof patch>;
+
+const profile = z.object({
+  ...editable.partial().shape,
+  id: z.uuid(),
+  name: z.string(),
   owner_id: z.string().default(""),
+  logo_url: z.string().optional(),
+  banner_image: z.string().optional(),
+  founders: z.array(founder).optional(),
+  verified: z.boolean().optional(),
+  verified_domain: z.string().optional(),
+  instagram_verified: z.boolean().optional(),
+  claimed: z.boolean().optional(),
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }).optional(),
+  boost_count: z.int().optional(),
+  is_favorited: z.boolean().optional(),
+  has_boosted: z.boolean().optional(),
 });
+export type Startup = z.infer<typeof profile>;
 
 export function parseProfile({
   boost_count,
@@ -28,20 +100,18 @@ const reference = z
   .string()
   .startsWith("nhost://")
   .refine((value) => z.uuid().safeParse(value.slice(8)).success);
-const founder = zFounder.extend({
+const founderEdit = founder.extend({
   photo_url: reference.or(z.literal("")).optional(),
 });
 
 export function profilePatch(
-  input: UpdateStartupRequest,
+  input: StartupPatch,
 ): EditProfileMutationVariables["patch"] {
-  const { founders, gallery, ...fields } = zUpdateStartupRequest
-    .strict()
-    .parse(input);
+  const { founders, gallery, ...fields } = patch.parse(input);
   return {
     ...fields,
     ...(founders !== undefined && {
-      founders: z.array(founder).max(5).parse(JSON.parse(founders)),
+      founders: z.array(founderEdit).max(5).parse(JSON.parse(founders)),
     }),
     ...(gallery !== undefined && {
       gallery: JSON.stringify(

@@ -1,10 +1,4 @@
-import type { FundingRound, Industry, Stage } from "@/lib/api/gen";
-
-// Enum option lists for select inputs. Each array is typed against the
-// generated OpenAPI union, so adding/removing a server enum value without
-// updating these (or vice versa) is a compile error — no runtime drift.
-
-export const STAGES: readonly Stage[] = [
+export const STAGES = [
   "idea",
   "pre-seed",
   "seed",
@@ -12,9 +6,9 @@ export const STAGES: readonly Stage[] = [
   "series-b",
   "growth",
   "profitable",
-];
+] as const;
 
-export const INDUSTRIES: readonly Industry[] = [
+export const INDUSTRIES = [
   "AI/ML",
   "FinTech",
   "HealthTech",
@@ -30,12 +24,12 @@ export const INDUSTRIES: readonly Industry[] = [
   "Legal Tech",
   "HR Tech",
   "Other",
-];
+] as const;
 
-export const FUNDING_ROUNDS: readonly FundingRound[] = [
+export const FUNDING_ROUNDS = [
   "pre-seed",
   "seed",
   "series-a",
   "series-b",
   "bridge",
-];
+] as const;

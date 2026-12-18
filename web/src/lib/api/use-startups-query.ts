@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { useEngagement } from "../graphql/engagement";
 import { getStartupById, listPublicStartups } from "./startups";
-import type { Startup } from "./gen";
+import type { Startup } from "../startup/profile";
 export { useBoostMutation, useFavoriteMutation } from "../graphql/engagement";
 
 type SortOrder = "recent" | "trending";

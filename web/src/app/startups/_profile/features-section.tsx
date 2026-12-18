@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Loader2, Plus, X } from "lucide-react";
-import type { Startup } from "@/lib/api/gen";
+import type { Startup } from "@/lib/startup/profile";
 import { Button } from "@/components/ui/button";
 import { Section } from "./ui";
 import { useProfileEdit } from "./edit-context";

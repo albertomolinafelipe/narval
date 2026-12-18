@@ -4,7 +4,7 @@ import { Rocket } from "lucide-react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { useBoostAction } from "./use-boost-action";
 import { Button } from "@/components/ui/button";
-import type { Startup } from "@/lib/api/gen";
+import type { Startup } from "@/lib/startup/profile";
 
 interface BoostButtonProps {
   startup: Pick<Startup, "id" | "has_boosted" | "boost_count">;

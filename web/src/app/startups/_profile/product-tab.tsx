@@ -2,7 +2,7 @@
 
 import { Globe } from "lucide-react";
 import { SiAppstore, SiGoogleplay } from "react-icons/si";
-import type { Startup } from "@/lib/api/gen";
+import type { Startup } from "@/lib/startup/profile";
 import {
   Select,
   SelectContent,

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, BadgeCheck, Mail } from "lucide-react";
 import { MdLocationOn, MdGroups } from "react-icons/md";
-import type { Startup } from "@/lib/api/gen";
+import type { Startup } from "@/lib/startup/profile";
 import { Avatar, Pill } from "@/app/_components/shared/list-panel";
 import { Button } from "@/components/ui/button";
 import { BoostCounter } from "@/app/_components/shared/boost-counter";

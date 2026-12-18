@@ -3,19 +3,17 @@
 import { useState, type ReactNode } from "react";
 import { Check, X, Pencil } from "lucide-react";
 import * as Select from "@radix-ui/react-select";
-import type { UpdateStartupRequest } from "@/lib/api/gen";
+import type { StartupPatch } from "@/lib/startup/profile";
 import LocationInput from "@/app/_components/forms/location-input";
 import { useProfileEdit } from "./edit-context";
 
 // Keys of the update request whose value matches V — lets each editor accept
 // only the fields it can actually drive.
 type FieldOf<V> = {
-  [K in keyof UpdateStartupRequest]-?: NonNullable<
-    UpdateStartupRequest[K]
-  > extends V
+  [K in keyof StartupPatch]-?: NonNullable<StartupPatch[K]> extends V
     ? K
     : never;
-}[keyof UpdateStartupRequest];
+}[keyof StartupPatch];
 export type StringField = FieldOf<string>;
 type NumberField = FieldOf<number>;
 
@@ -186,7 +184,7 @@ export function EditableText({
 }: EditableTextProps) {
   const { save } = useProfileEdit();
   const edit = useInlineEdit(value, (next) =>
-    save({ [field]: next } as UpdateStartupRequest),
+    save({ [field]: next } as StartupPatch),
   );
 
   const commit = () => edit.commit(edit.draft.trim());
@@ -289,7 +287,7 @@ export function EditableNumber({
         setError(`Must be ${max} or less`);
         throw new Error("invalid");
       }
-      await save({ [field]: n } as UpdateStartupRequest);
+      await save({ [field]: n } as StartupPatch);
     },
   );
 
@@ -366,7 +364,7 @@ export function EditableLocation({
 }: EditableLocationProps) {
   const { save } = useProfileEdit();
   const edit = useInlineEdit(value, (next) =>
-    save({ [field]: next } as UpdateStartupRequest),
+    save({ [field]: next } as StartupPatch),
   );
 
   const commit = () => {
@@ -438,7 +436,7 @@ export function EditableSelect({
       value={hasValue ? value : undefined}
       disabled={isSaving}
       onValueChange={(next) => {
-        if (next !== value) save({ [field]: next } as UpdateStartupRequest);
+        if (next !== value) save({ [field]: next } as StartupPatch);
       }}
     >
       <Select.Trigger

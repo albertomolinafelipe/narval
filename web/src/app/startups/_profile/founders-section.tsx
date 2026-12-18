@@ -9,7 +9,7 @@ import { normalizeToHandle } from "@/lib/startup/social-input";
 import { uploadProfileImage } from "@/lib/graphql/editor";
 import { useProfileImage } from "@/lib/startup/use-profile-image";
 import { toast } from "sonner";
-import type { Founder, Startup } from "@/lib/api/gen";
+import type { Founder, Startup } from "@/lib/startup/profile";
 import { Button } from "@/components/ui/button";
 import { Section } from "./ui";
 import { useProfileEdit } from "./edit-context";

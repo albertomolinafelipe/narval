@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Startup } from "@/lib/api/gen";
+import type { Startup } from "@/lib/startup/profile";
 import { useProfileEdit } from "./edit-context";
 import { OverviewTab } from "./overview-tab";
 import { ProductTab } from "./product-tab";

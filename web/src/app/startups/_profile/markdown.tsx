@@ -3,7 +3,7 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Pencil, Check, X } from "lucide-react";
-import type { UpdateStartupRequest } from "@/lib/api/gen";
+import type { StartupPatch } from "@/lib/startup/profile";
 import { useProfileEdit } from "./edit-context";
 import { useInlineEdit, type StringField } from "./editable";
 
@@ -109,7 +109,7 @@ export function EditableMarkdown({
 }: EditableMarkdownProps) {
   const { isOwner, save } = useProfileEdit();
   const edit = useInlineEdit(value, (next) =>
-    save({ [field]: next } as UpdateStartupRequest),
+    save({ [field]: next } as StartupPatch),
   );
 
   if (!edit.editing) {

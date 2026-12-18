@@ -8,7 +8,7 @@ import ImageCropperModal from "@/app/_components/shared/image-cropper-modal";
 import { uploadProfileImage } from "@/lib/graphql/editor";
 import { useProfileImage } from "@/lib/startup/use-profile-image";
 import { toast } from "sonner";
-import type { Startup } from "@/lib/api/gen";
+import type { Startup } from "@/lib/startup/profile";
 import { Section } from "./ui";
 import { EditableImage } from "./editable-image";
 import { useProfileEdit } from "./edit-context";

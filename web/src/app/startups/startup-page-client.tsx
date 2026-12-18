@@ -6,7 +6,7 @@ import { useUser } from "@/lib/user";
 import { useEffect, useState } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { Star, Share2, Check, BadgeCheck, Pencil, Eye } from "lucide-react";
-import type { Startup } from "@/lib/api/gen";
+import type { Startup } from "@/lib/startup/profile";
 import { useAuthGuard } from "@/lib/use-auth-guard";
 import {
   useStartupQuery,

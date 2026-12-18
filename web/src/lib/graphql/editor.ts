@@ -5,7 +5,7 @@ import { refreshPublishedProfile } from "../api/use-startups-query";
 import { getNhost } from "../nhost";
 import { request } from "./request";
 import { parseProfile, profilePatch } from "../startup/profile";
-import type { UpdateStartupRequest } from "../api/gen";
+import type { StartupPatch } from "../startup/profile";
 import { useUser } from "../user/use-user";
 import {
   CreateProfileDocument,
@@ -59,7 +59,7 @@ async function edit(id: string, patch: EditProfileMutationVariables["patch"]) {
 }
 
 export function useUpdateStartupMutation(id: string) {
-  return useSaveProfile((input: UpdateStartupRequest) =>
+  return useSaveProfile((input: StartupPatch) =>
     edit(id, profilePatch(input)),
   );
 }

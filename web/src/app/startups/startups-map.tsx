@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import Map, { Marker, NavigationControl } from "react-map-gl/mapbox";
 import type { MapRef } from "react-map-gl/mapbox";
 import "mapbox-gl/dist/mapbox-gl.css";
-import type { Startup } from "@/lib/api/gen";
+import type { Startup } from "@/lib/startup/profile";
 import type { CoordsMap } from "@/lib/use-geocode";
 
 export interface LocationGroup {

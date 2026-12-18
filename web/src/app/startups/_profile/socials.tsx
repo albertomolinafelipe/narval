@@ -4,7 +4,7 @@ import { useState, type ComponentType } from "react";
 import { Plus, Check, X, Pencil, Globe } from "lucide-react";
 import { InstagramGradientIcon } from "@/app/_components/shared/instagram-icon";
 import { SiAppstore, SiGoogleplay } from "react-icons/si";
-import type { Startup, UpdateStartupRequest } from "@/lib/api/gen";
+import type { Startup, StartupPatch } from "@/lib/startup/profile";
 import { parseProductLinks } from "@/lib/startup/product-links";
 import { SOCIAL_PLATFORMS } from "@/lib/startup/links";
 import { normalizeToHandle } from "@/lib/startup/social-input";
@@ -22,7 +22,7 @@ interface LinkDef {
   Icon: ComponentType<{ size?: number; className?: string }>;
   placeholder: string;
   getValue: (startup: Startup) => string;
-  saveValue: (suffix: string, startup: Startup) => UpdateStartupRequest;
+  saveValue: (suffix: string, startup: Startup) => StartupPatch;
 }
 
 const SOCIAL_LINKS: LinkDef[] = SOCIAL_PLATFORMS.map((p) => ({
@@ -32,8 +32,7 @@ const SOCIAL_LINKS: LinkDef[] = SOCIAL_PLATFORMS.map((p) => ({
   Icon: p.Icon,
   placeholder: p.placeholder,
   getValue: p.get,
-  saveValue: (suffix) =>
-    ({ [p.id]: suffix ? `${p.prefix}${suffix}` : "" }) as UpdateStartupRequest,
+  saveValue: (suffix) => ({ [p.id]: suffix ? `${p.prefix}${suffix}` : "" }),
 }));
 
 const LINKS: LinkDef[] = [
@@ -220,9 +219,7 @@ function EditableLink({
 // Website — editable plain URL (no fixed prefix).
 function EditableWebsite({ value }: { value: string }) {
   const { isOwner, save } = useProfileEdit();
-  const edit = useInlineEdit(value, (next) =>
-    save({ website: next.trim() } as UpdateStartupRequest),
-  );
+  const edit = useInlineEdit(value, (next) => save({ website: next.trim() }));
 
   if (!edit.editing) {
     const label = value.replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");

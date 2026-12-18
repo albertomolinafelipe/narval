@@ -23,9 +23,9 @@ browsers obtain them from `/api/nhost`. A 503 there means a URL is missing.
   admin page check the allowed roles. `graphql/admin.ts` requests the scoped
   role per operation, not on the shared client. [Hasura enforces access](admin.md).
 - **UI:** use the existing token-based components in `web/src/components/ui/`.
-  Keep network calls out of presentation components where possible. The frozen
-  `web/src/lib/api/gen/` contract supplies legacy types and validation, not a
-  running REST service. Do not edit it or add new operations there.
+  Keep network calls out of presentation components where possible. Startup types
+  are inferred from the native Zod schemas in `web/src/lib/startup/profile.ts`.
+  The editor accepts only explicitly allowed fields, not arbitrary GraphQL patches.
 
 ## GraphQL and tests
 

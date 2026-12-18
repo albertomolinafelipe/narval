@@ -3,7 +3,7 @@
 import { Rocket } from "lucide-react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { useBoostAction } from "./use-boost-action";
-import type { Startup } from "@/lib/api/gen";
+import type { Startup } from "@/lib/startup/profile";
 
 interface BoostCounterProps {
   startup: Pick<Startup, "id" | "has_boosted" | "boost_count">;

@@ -1,4 +1,4 @@
-import type { Startup } from "@/lib/api/gen";
+import type { Startup } from "@/lib/startup/profile";
 import { parseTechStack, TechIcon } from "@/lib/tech-icons";
 import { Section } from "./ui";
 import { EditableMarkdown, MarkdownHelp } from "./markdown";
