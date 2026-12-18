@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "narval-web",
+  "main": ".open-next/worker.js",
+  "minify": true,
+  "workers_dev": false,
+  "preview_urls": false,
+  "compatibility_date": "2026-07-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "narval-web" }],
+  "vars": {
+    "NHOST_AUTH_URL": "https://mecxifmqshzzpwiojkwr.auth.eu-central-1.nhost.run/v1",
+    "NHOST_GRAPHQL_URL": "https://mecxifmqshzzpwiojkwr.graphql.eu-central-1.nhost.run/v1",
+    "NHOST_STORAGE_URL": "https://mecxifmqshzzpwiojkwr.storage.eu-central-1.nhost.run/v1"
+  }
+}

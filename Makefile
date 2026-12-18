@@ -37,3 +37,13 @@ test-local:
 	cd web && TEST_LOCAL_NHOST=1 npm test -- directory.integration
 test-editor:
 	cd web && node scripts/test-editor.mjs
+
+.PHONY: worker worker-check worker-login worker-deploy
+worker:
+	cd web && npm run build:worker
+worker-check: worker
+	cd web && npx wrangler deploy --dry-run
+worker-login:
+	cd web && npx wrangler login --scopes account:read user:read workers_scripts:write workers_routes:write zone:read
+worker-deploy:
+	cd web && npm run deploy:worker
