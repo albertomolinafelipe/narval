@@ -31,3 +31,5 @@ format:
 	cd web && npm exec -- prettier --write $(FILES)
 generate:
 	cd web && node scripts/introspect.mjs && npm exec -- graphql-codegen --config codegen.ts
+typecheck:
+	cd web && npm exec -- tsc --noEmit
