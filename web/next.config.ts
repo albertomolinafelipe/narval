@@ -1,5 +1,10 @@
 import type { NextConfig } from "next";
 
+const mapboxToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+if (mapboxToken && !mapboxToken.startsWith("pk.")) {
+  throw new Error("NEXT_PUBLIC_MAPBOX_TOKEN must be a public Mapbox token (pk.).");
+}
+
 // Security headers for production
 const securityHeaders = [
   {
