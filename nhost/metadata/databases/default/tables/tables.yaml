@@ -1,12 +1,17 @@
-- table: { schema: public, name: startups }
-  select_permissions:
-    - role: public
-      permission:
-        columns: [id, owner_id, name, profile_setup, claimed, verified, verified_domain,
-          instagram_verified, tagline, description, about, video_url, milestones,
-          website, logo_url, stage, industry, team_size, location, founded_year,
-          tech_stack, banner_image, product_links, gallery, product_status, features,
-          founders, linkedin, twitter, github, instagram, is_raising, current_round,
-          funding_ask, funding_use, is_hiring, open_roles, contributing_text,
-          contact_general, contact_funding, contact_talent, created_at, updated_at]
-        filter: { profile_setup: { _eq: true } }
+- "!include auth_oauth2_auth_requests.yaml"
+- "!include auth_oauth2_authorization_codes.yaml"
+- "!include auth_oauth2_clients.yaml"
+- "!include auth_oauth2_refresh_tokens.yaml"
+- "!include auth_provider_requests.yaml"
+- "!include auth_providers.yaml"
+- "!include auth_refresh_token_types.yaml"
+- "!include auth_refresh_tokens.yaml"
+- "!include auth_roles.yaml"
+- "!include auth_user_providers.yaml"
+- "!include auth_user_roles.yaml"
+- "!include auth_user_security_keys.yaml"
+- "!include auth_users.yaml"
+- "!include public_startups.yaml"
+- "!include storage_buckets.yaml"
+- "!include storage_files.yaml"
+- "!include storage_virus.yaml"

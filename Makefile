@@ -3,7 +3,7 @@ NHOST ?= nhost
 dev:
 	cd web && npm run dev
 backend:
-	$(NHOST) up
+	$(NHOST) up --disable-tls --http-port 1337 --postgres-port 55432 --down-on-error
 install:
 	cd web && npm ci
 test:
@@ -16,3 +16,7 @@ build:
 	cd web && npm run build
 image:
 	docker build -t narval-web web
+.PHONY: migrate
+migrate:
+	$(NHOST) dev hasura migrate apply --database-name default
+	$(NHOST) dev hasura metadata apply
