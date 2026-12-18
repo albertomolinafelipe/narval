@@ -7,6 +7,7 @@ backend:
 install:
 	cd web && npm ci
 test:
+	node --test scripts/import-directory.test.mjs
 	cd web && npm test
 lint:
 	cd web && npm run lint -- --fix
@@ -24,9 +25,14 @@ BACKUP ?= $(wildcard narval-do-backup-*)
 recover-media:
 	@test -d "$(BACKUP)" || { echo "Set BACKUP to one backup directory"; exit 1; }
 	bash scripts/recover-media.sh "$(BACKUP)"/minio-*.tar.gz "$(BACKUP)/recovered-media"
-import-local:
+.PHONY: import-plan import-cloud-plan import-cloud-apply
+import-plan: override MODE = plan
+import-local: override MODE = local
+import-cloud-plan: override MODE = cloud-plan
+import-cloud-apply: override MODE = cloud-apply
+import-plan import-local import-cloud-plan import-cloud-apply:
 	@test -d "$(BACKUP)/recovered-media" || { echo "Run make recover-media first"; exit 1; }
-	node scripts/import-local.mjs "$(BACKUP)"/pg_dumpall-*.sql.gz "$(BACKUP)/recovered-media"
+	node scripts/import-directory.mjs $(MODE) "$(BACKUP)"/pg_dumpall-*.sql.gz "$(BACKUP)/recovered-media"
 format:
 	cd web && npm exec -- prettier --write $(FILES)
 generate:
