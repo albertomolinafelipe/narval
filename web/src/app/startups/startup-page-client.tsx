@@ -37,9 +37,7 @@ import { EditableImage } from "./_profile/editable-image";
 import { SocialsColumn } from "./_profile/socials";
 import { MetaPills } from "./_profile/meta-pills";
 import { SetupBanner } from "./_profile/setup-banner";
-import { VerifyDomainButton } from "./_profile/verify-domain-modal";
-import { VerifyInstagramButton } from "./_profile/verify-instagram-modal";
-import { normalizeToHandle } from "@/lib/startup/social-input";
+import { useProfileImage } from "@/lib/startup/use-profile-image";
 import { Section, SocialLink } from "./_profile/ui";
 import { StartupLinks } from "./_profile/startup-links";
 
@@ -72,15 +70,16 @@ export default function StartupPageClient({
   const { data: queryStartup = initialStartup } = useStartupQuery(
     initialStartup.id,
     initialStartup,
+    !editable,
   );
 
   // Safety check: if query returns null, fall back to initialStartup
-  const startup = queryStartup ?? initialStartup;
+  const startup = editable ? initialStartup : (queryStartup ?? initialStartup);
 
   // Mutations
   const favoriteMutation = useFavoriteMutation();
 
-  const isOwner = user?.id === startup.owner_id;
+  const isOwner = !!startup.claimed && user?.id === startup.owner_id;
   const [copied, setCopied] = useState(false);
 
   function handleShare() {
@@ -118,7 +117,8 @@ export default function StartupPageClient({
     }
   }
 
-  const banner = startup.banner_image ?? null;
+  const banner = useProfileImage(startup.banner_image);
+  const logo = useProfileImage(startup.logo_url);
 
   const socialLinks = getStartupSocials(startup);
   const productLinkItems = getStartupProductLinks(startup);
@@ -332,7 +332,7 @@ export default function StartupPageClient({
         {/*  Banner  */}
         <EditableImage
           kind="banner"
-          hasImage={!!banner}
+          hasImage={!!startup.banner_image}
           aspect={16 / 4}
           rounded="rounded-2xl max-md:rounded-none"
           className="mb-8 bg-bg-subtle max-md:-mx-4"
@@ -366,7 +366,7 @@ export default function StartupPageClient({
             rounded="rounded-lg"
             className="shrink-0"
           >
-            <Avatar entity={startup} size={18} />
+            <Avatar entity={{ ...startup, logo_url: logo }} size={18} />
           </EditableImage>
           <div className="min-w-0 flex-1 max-md:order-3 max-md:w-full max-md:flex-none">
             <h1 className="flex items-center gap-2 text-2xl font-bold text-text">
@@ -406,27 +406,15 @@ export default function StartupPageClient({
             {/* Owner controls — drop to their own row below the name on mobile */}
             {isOwner && (
               <div className="flex items-center gap-2 max-md:order-2 max-md:w-full max-md:justify-start">
-                {!startup.verified && (
-                  <VerifyDomainButton
-                    startupId={startup.id}
-                    defaultWebsite={startup.website ?? undefined}
-                  />
-                )}
-                <VerifyInstagramButton
-                  startupId={startup.id}
-                  verified={!!startup.instagram_verified}
-                  defaultHandle={
-                    startup.instagram
-                      ? normalizeToHandle(
-                          startup.instagram,
-                          "https://instagram.com/",
-                        ).handle
-                      : undefined
-                  }
-                />
                 {editable ? (
                   <Button asChild variant="soft" size="sm">
-                    <Link href={startupPath(startup)}>
+                    <Link
+                      href={
+                        startup.profile_setup
+                          ? startupPath(startup)
+                          : "/startups"
+                      }
+                    >
                       <Eye size={16} />
                       Done
                     </Link>

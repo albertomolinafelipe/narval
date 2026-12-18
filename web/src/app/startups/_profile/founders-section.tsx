@@ -6,8 +6,9 @@ import { SiLinkedin } from "react-icons/si";
 import ImageCropperModal from "@/app/_components/shared/image-cropper-modal";
 import PrefixInput from "@/app/_components/shared/prefix-input";
 import { normalizeToHandle } from "@/lib/startup/social-input";
-import { uploadFounderPhoto } from "@/lib/api/gen";
-import { unwrap } from "@/lib/api/unwrap";
+import { uploadProfileImage } from "@/lib/graphql/editor";
+import { useProfileImage } from "@/lib/startup/use-profile-image";
+import { toast } from "sonner";
 import type { Founder, Startup } from "@/lib/api/gen";
 import { Button } from "@/components/ui/button";
 import { Section } from "./ui";
@@ -23,14 +24,15 @@ function linkedinHref(value: string): string {
 
 /** 3:4 portrait photo with initial fallback. */
 function Photo({ name, url }: { name: string; url?: string }) {
+  const src = useProfileImage(url);
   return (
     <div
       className="relative w-full overflow-hidden rounded-lg bg-bg-subtle"
       style={{ aspectRatio: "3/4" }}
     >
-      {url ? (
+      {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt={name} className="h-full w-full object-cover" />
+        <img src={src} alt={name} className="h-full w-full object-cover" />
       ) : (
         <span className="flex h-full w-full items-center justify-center text-3xl font-semibold text-brand">
           {name.charAt(0).toUpperCase() || "?"}
@@ -42,12 +44,10 @@ function Photo({ name, url }: { name: string; url?: string }) {
 
 /** Owner-only photo overlay: hover → blur + pencil/trash → pick → crop 3:4 → upload. */
 function EditablePhoto({
-  startupId,
   name,
   url,
   onChange,
 }: {
-  startupId: string;
   name: string;
   url?: string;
   onChange: (url: string) => void;
@@ -70,18 +70,10 @@ function EditablePhoto({
   const onCropComplete = async (blob: Blob) => {
     setBusy(true);
     try {
-      // Wrap in a File so the multipart part carries a filename — Go's
-      // FormFile() ignores nameless parts.
-      const photo = new File([blob], "founder.jpg", {
-        type: blob.type || "image/jpeg",
-      });
-      const { url } = await unwrap(
-        uploadFounderPhoto({ path: { id: startupId }, body: { photo } }),
-      );
-      onChange(url);
+      onChange(await uploadProfileImage(blob));
       closeCropper();
     } catch {
-      // keep cropper open to retry
+      toast.error("Could not upload the founder photo");
     } finally {
       setBusy(false);
     }
@@ -232,7 +224,6 @@ export function FoundersSection({ startup }: { startup: Startup }) {
           <div key={i} className="flex min-w-0 flex-col gap-2">
             <div className="relative">
               <EditablePhoto
-                startupId={startup.id}
                 name={f.name}
                 url={f.photo_url}
                 onChange={(url) => setRow(i, { photo_url: url })}

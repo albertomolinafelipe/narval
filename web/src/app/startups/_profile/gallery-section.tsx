@@ -5,8 +5,9 @@ import Lightbox from "yet-another-react-lightbox";
 import "yet-another-react-lightbox/styles.css";
 import { Plus, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import ImageCropperModal from "@/app/_components/shared/image-cropper-modal";
-import { uploadStartupScreenshot } from "@/lib/api/gen";
-import { unwrap } from "@/lib/api/unwrap";
+import { uploadProfileImage } from "@/lib/graphql/editor";
+import { useProfileImage } from "@/lib/startup/use-profile-image";
+import { toast } from "sonner";
 import type { Startup } from "@/lib/api/gen";
 import { Section } from "./ui";
 import { EditableImage } from "./editable-image";
@@ -31,11 +32,12 @@ function parseGallery(raw?: string | null): string[] {
 
 /** A single 9:16 screenshot frame — fills its grid cell. */
 function Frame({ url }: { url: string }) {
+  const src = useProfileImage(url);
   return (
     <div className="h-full w-full bg-bg-subtle" style={{ aspectRatio: "9/16" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={url}
+        src={src}
         alt="Product screenshot"
         className="h-full w-full object-cover"
       />
@@ -88,17 +90,10 @@ export function GallerySection({ startup }: { startup: Startup }) {
   const onCropComplete = async (blob: Blob) => {
     setBusy(true);
     try {
-      // Wrap in a File so the multipart part carries a filename — Go's
-      // FormFile() ignores nameless parts.
-      const screenshot = new File([blob], "screenshot.jpg", {
-        type: blob.type || "image/jpeg",
+      const url = await uploadProfileImage(blob).catch((error) => {
+        toast.error("Could not upload the screenshot");
+        throw error;
       });
-      const { url } = await unwrap(
-        uploadStartupScreenshot({
-          path: { id: startup.id },
-          body: { screenshot },
-        }),
-      );
       await save({ gallery: JSON.stringify([...urls, url]) });
       closeCropper();
     } catch {
