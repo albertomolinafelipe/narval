@@ -7,10 +7,10 @@ import {
   useUpdateStartupMutation,
   useStartupImageMutation,
   type StartupImageKind,
-} from "@/lib/api/use-startups-query";
+} from "@/lib/graphql/editor";
 
 interface ProfileEditValue {
-  /** UX gate only — real authorization is enforced server-side (403 if not owner). */
+  /** UX gate only — real authorization is enforced server-side. */
   isOwner: boolean;
   isSaving: boolean;
   /** Persist a partial update. Callers pass only the field(s) they changed. */
@@ -46,7 +46,7 @@ export function ProfileEditProvider({
   const value = useMemo<ProfileEditValue>(
     () => ({
       isOwner,
-      isSaving: mutation.isPending,
+      isSaving: mutation.isPending || imageMutation.isPending,
       save: async (patch) => {
         try {
           await mutation.mutateAsync(patch);

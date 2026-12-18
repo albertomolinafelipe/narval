@@ -1,25 +1,13 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useEngagement } from "../graphql/engagement";
 import { getStartupById, listPublicStartups } from "./startups";
-import {
-  deleteStartupBanner,
-  deleteStartupLogo,
-  updateStartup,
-  uploadStartupBanner,
-  uploadStartupLogo,
-} from "./gen";
-import type { Startup, UpdateStartupRequest } from "./gen";
-import { unwrap } from "./unwrap";
+import type { Startup } from "./gen";
 export { useBoostMutation, useFavoriteMutation } from "../graphql/engagement";
 
-export type StartupImageKind = "logo" | "banner";
 type SortOrder = "recent" | "trending";
 const detailKey = (id: string) => ["startups", "detail", id] as const;
-function invalidateLists(client: ReturnType<typeof useQueryClient>) {
-  return client.invalidateQueries({ queryKey: ["startups"] });
-}
 // Newest first — the server's default order and the `recent` sort.
 function createdDesc(a: Startup, b: Startup): number {
   return (
@@ -74,7 +62,11 @@ export function useStartupsQuery(
   });
 }
 
-export function useStartupQuery(id: string, placeholderData?: Startup) {
+export function useStartupQuery(
+  id: string,
+  placeholderData?: Startup,
+  enabled = true,
+) {
   const personalize = usePersonalize();
   return useQuery({
     queryKey: detailKey(id),
@@ -83,66 +75,8 @@ export function useStartupQuery(id: string, placeholderData?: Startup) {
       if (!startup) throw new Error("Startup not found");
       return startup;
     },
-    enabled: !!id,
+    enabled: enabled && !!id,
     placeholderData,
     select: personalize,
-  });
-}
-/**
- * Mutation hook for partially updating a startup (in-place editing). Sends only
- * the changed fields; on success updates the detail cache with the returned
- * startup and refreshes the lists. Owner enforcement is server-side.
- */
-export function useUpdateStartupMutation(id: string) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (patch: UpdateStartupRequest) =>
-      unwrap(updateStartup({ path: { id }, body: patch })),
-    onSuccess: (updated) => {
-      queryClient.setQueryData(detailKey(id), updated);
-      invalidateLists(queryClient);
-    },
-  });
-}
-
-/**
- * Mutation hook for a startup's logo/banner: upload a cropped blob or remove
- * it. On success updates the detail cache and refreshes the lists so avatars
- * elsewhere reflect the change. Owner enforcement is server-side.
- */
-export function useStartupImageMutation(id: string) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({
-      kind,
-      blob,
-    }: {
-      kind: StartupImageKind;
-      blob: Blob | null;
-    }) => {
-      if (!blob) {
-        return unwrap(
-          kind === "logo"
-            ? deleteStartupLogo({ path: { id } })
-            : deleteStartupBanner({ path: { id } }),
-        );
-      }
-      // Wrap in a File so the multipart part carries a filename — Go's
-      // FormFile() ignores nameless parts.
-      const file = new File([blob], `${kind}.jpg`, {
-        type: blob.type || "image/jpeg",
-      });
-      return unwrap(
-        kind === "logo"
-          ? uploadStartupLogo({ path: { id }, body: { logo: file } })
-          : uploadStartupBanner({ path: { id }, body: { banner: file } }),
-      );
-    },
-    onSuccess: (updated) => {
-      queryClient.setQueryData(detailKey(id), updated);
-      invalidateLists(queryClient);
-    },
   });
 }
