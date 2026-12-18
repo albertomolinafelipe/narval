@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Plus, Trash2, Pencil, Loader2, X } from "lucide-react";
 import { SiLinkedin } from "react-icons/si";
 import ImageCropperModal from "@/app/_components/shared/image-cropper-modal";
@@ -10,9 +10,8 @@ import { uploadProfileImage } from "@/lib/graphql/editor";
 import { useProfileImage } from "@/lib/startup/use-profile-image";
 import { toast } from "sonner";
 import type { Founder, Startup } from "@/lib/startup/profile";
-import { Button } from "@/components/ui/button";
 import { Section } from "./ui";
-import { useProfileEdit } from "./edit-context";
+import { useSectionDraft, DraftActions } from "./section-draft";
 
 const MAX_FOUNDERS = 5;
 
@@ -143,21 +142,22 @@ function EditablePhoto({
 const inputClass =
   "w-full rounded-lg border border-border bg-bg px-2 py-1 text-sm text-text outline-none focus:border-brand";
 
+function clean(founders: Founder[]) {
+  return founders
+    .map((f) => ({ ...f, name: f.name.trim() }))
+    .filter((f) => f.name);
+}
+
 export function FoundersSection({ startup }: { startup: Startup }) {
-  const { isOwner, save } = useProfileEdit();
-  const savedJson = JSON.stringify(startup.founders ?? []);
-
-  const [draft, setDraft] = useState<Founder[]>(() => JSON.parse(savedJson));
-  const [saving, setSaving] = useState(false);
+  const founders = startup.founders ?? [];
+  const { isOwner, draft, setDraft, actions } = useSectionDraft(
+    "founders",
+    founders,
+    clean,
+  );
   const [focusedRow, setFocusedRow] = useState<number | null>(null);
-
-  useEffect(() => {
-    setDraft(JSON.parse(savedJson));
-  }, [savedJson]);
-
   // Viewer: read-only grid.
   if (!isOwner) {
-    const founders: Founder[] = JSON.parse(savedJson);
     if (founders.length === 0) return null;
     return (
       <Section title="Founders">
@@ -188,10 +188,6 @@ export function FoundersSection({ startup }: { startup: Startup }) {
   }
 
   // Owner: inline draft editor.
-  const cleaned = draft
-    .map((f) => ({ ...f, name: f.name.trim() }))
-    .filter((f) => f.name);
-  const dirty = JSON.stringify(cleaned) !== savedJson;
   const atLimit = draft.length >= MAX_FOUNDERS;
   const hasLinkErrors = draft.some(
     (f) => normalizeToHandle(f.linkedin ?? "", LINKEDIN_PREFIX).error,
@@ -204,18 +200,6 @@ export function FoundersSection({ startup }: { startup: Startup }) {
     setDraft((d) => [...d, { name: "", linkedin: "", photo_url: "" }]);
   };
   const removeRow = (i: number) => setDraft((d) => d.filter((_, j) => j !== i));
-
-  const onSave = async () => {
-    setSaving(true);
-    try {
-      await save({ founders: JSON.stringify(cleaned) });
-    } catch {
-      // context toasts error; keep draft for retry
-    } finally {
-      setSaving(false);
-    }
-  };
-  const onCancel = () => setDraft(JSON.parse(savedJson));
 
   return (
     <Section title="Founders">
@@ -297,22 +281,7 @@ export function FoundersSection({ startup }: { startup: Startup }) {
         )}
       </div>
 
-      {dirty && (
-        <div className="mt-4 flex items-center justify-end gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onCancel}
-            disabled={saving}
-          >
-            Cancel
-          </Button>
-          <Button size="sm" onClick={onSave} disabled={saving || hasLinkErrors}>
-            {saving && <Loader2 size={14} className="animate-spin" />}
-            Save
-          </Button>
-        </div>
-      )}
+      <DraftActions {...actions} invalid={hasLinkErrors} />
     </Section>
   );
 }

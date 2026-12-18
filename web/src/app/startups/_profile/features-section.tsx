@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Loader2, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import type { Startup } from "@/lib/startup/profile";
-import { Button } from "@/components/ui/button";
 import { Section } from "./ui";
-import { useProfileEdit } from "./edit-context";
+import { useSectionDraft, DraftActions } from "./section-draft";
 
 import { parseFeatures, type Feature } from "@/lib/startup/structured";
 
@@ -27,19 +25,15 @@ const inputClass =
   "w-full rounded-lg border border-border bg-bg px-2 py-1 text-sm text-text outline-none focus:border-brand";
 
 export function FeaturesSection({ startup }: { startup: Startup }) {
-  const { isOwner, save } = useProfileEdit();
-  const savedJson = JSON.stringify(parseFeatures(startup.features));
-
-  const [draft, setDraft] = useState<Feature[]>(() => JSON.parse(savedJson));
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    setDraft(JSON.parse(savedJson));
-  }, [savedJson]);
+  const items = parseFeatures(startup.features);
+  const { isOwner, draft, setDraft, actions } = useSectionDraft(
+    "features",
+    items,
+    clean,
+  );
 
   // Viewer: read-only grid, hidden when empty.
   if (!isOwner) {
-    const items: Feature[] = JSON.parse(savedJson);
     if (items.length === 0) return null;
     return (
       <Section title="Features">
@@ -49,8 +43,6 @@ export function FeaturesSection({ startup }: { startup: Startup }) {
   }
 
   // Owner: inline draft editor.
-  const cleaned = clean(draft);
-  const dirty = JSON.stringify(cleaned) !== savedJson;
   const atLimit = draft.length >= MAX_FEATURES;
 
   const setItem = (i: number, patch: Partial<Feature>) =>
@@ -61,18 +53,6 @@ export function FeaturesSection({ startup }: { startup: Startup }) {
   };
   const removeItem = (i: number) =>
     setDraft((d) => d.filter((_, j) => j !== i));
-
-  const onSave = async () => {
-    setSaving(true);
-    try {
-      await save({ features: JSON.stringify(cleaned) });
-    } catch {
-      // context toasts error; keep draft for retry
-    } finally {
-      setSaving(false);
-    }
-  };
-  const onCancel = () => setDraft(JSON.parse(savedJson));
 
   return (
     <Section title="Features">
@@ -121,22 +101,7 @@ export function FeaturesSection({ startup }: { startup: Startup }) {
         )}
       </div>
 
-      {dirty && (
-        <div className="mt-4 flex items-center justify-end gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onCancel}
-            disabled={saving}
-          >
-            Cancel
-          </Button>
-          <Button size="sm" onClick={onSave} disabled={saving}>
-            {saving && <Loader2 size={14} className="animate-spin" />}
-            Save
-          </Button>
-        </div>
-      )}
+      <DraftActions {...actions} />
     </Section>
   );
 }
