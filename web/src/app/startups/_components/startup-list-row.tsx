@@ -28,6 +28,7 @@ export function StartupListRow({
       <button
         type="button"
         onClick={onClick}
+        aria-pressed={selected}
         className={`flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-bg-subtle ${
           s.has_boosted ? "bg-brand-subtle/10" : ""
         } ${selected ? "bg-bg-subtle" : ""}`}

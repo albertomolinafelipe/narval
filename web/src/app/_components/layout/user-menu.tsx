@@ -4,7 +4,7 @@ import { useRef, useState, useEffect } from "react";
 import { signOut } from "@/lib/nhost";
 import { useMyStartup, useUser } from "@/lib/user";
 import Link from "next/link";
-import Image from "next/image";
+import { UserAvatar } from "./user-avatar";
 import { AlertCircle, BadgeCheck, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProfileLink } from "./profile-link";
@@ -48,8 +48,6 @@ export default function UserMenu() {
   }
 
   const email = user.email;
-  const initial = email.charAt(0).toUpperCase();
-  const logoUrl = user.logo_url;
   const accountType = user.account_type;
   const hasProfile = accountType === "startup";
   const showProfileWarning = hasProfile && profileSetup === false;
@@ -62,18 +60,7 @@ export default function UserMenu() {
         aria-label="Open user menu"
         className={`flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border bg-bg-subtle transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${showProfileWarning ? "border-[var(--color-wip-text)] hover:border-[var(--color-wip-text)]" : "border-border hover:border-brand"}`}
       >
-        {logoUrl ? (
-          <Image
-            src={logoUrl}
-            alt="Profile"
-            width={36}
-            height={36}
-            className="h-full w-full object-cover"
-            unoptimized
-          />
-        ) : (
-          <span className="text-sm font-bold text-brand">{initial}</span>
-        )}
+        <UserAvatar user={user} />
       </button>
 
       {open && (
@@ -81,20 +68,7 @@ export default function UserMenu() {
           <div className="border-b border-border px-4 py-3">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-border bg-bg-subtle">
-                {logoUrl ? (
-                  <Image
-                    src={logoUrl}
-                    alt="Profile"
-                    width={40}
-                    height={40}
-                    className="h-full w-full object-cover"
-                    unoptimized
-                  />
-                ) : (
-                  <span className="text-sm font-bold text-brand">
-                    {initial}
-                  </span>
-                )}
+                <UserAvatar user={user} />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="truncate text-sm font-medium text-text">

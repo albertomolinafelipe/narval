@@ -1,29 +1,17 @@
+import { Suspense } from "react";
 import AppHeader from "@/app/_components/layout/app-header";
 import StartupsClient from "./startups-client";
 
-interface SearchParams {
-  favorited?: string;
-  view?: string;
-}
-
-export default async function StartupsPage({
-  searchParams,
-}: {
-  searchParams: Promise<SearchParams>;
-}) {
-  const params = await searchParams;
-  // SuperTokens session is cookie-based, favorited state is handled client-side
-  const favoritedOnly = params.favorited === "true";
-  const initialView = params.view === "map" ? "map" : "list";
-
+// Keep the directory shell static so Next can prefetch it. Only the list needs
+// the browser's view/favorited search parameters.
+export default function StartupsPage() {
   return (
     <div className="flex h-screen flex-col overflow-hidden">
       <AppHeader />
       <div className="flex-1 overflow-hidden px-[var(--page-px)] py-4">
-        <StartupsClient
-          showFavoritedOnly={favoritedOnly}
-          initialView={initialView}
-        />
+        <Suspense fallback={<p role="status">Loading startups…</p>}>
+          <StartupsClient />
+        </Suspense>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useEngagement } from "../graphql/engagement";
 import { getStartupById, listPublicStartups } from "./startups";
 import type { Startup } from "./gen";
@@ -40,6 +40,11 @@ function usePersonalize() {
   });
 }
 
+export const directoryQuery = queryOptions({
+  queryKey: ["startups", "list"],
+  queryFn: () => listPublicStartups(),
+});
+
 export function useStartupsQuery(
   options: {
     favorited?: boolean;
@@ -49,8 +54,7 @@ export function useStartupsQuery(
 ) {
   const personalize = usePersonalize();
   return useQuery({
-    queryKey: ["startups", "list"],
-    queryFn: () => listPublicStartups(),
+    ...directoryQuery,
     refetchOnMount: options.refetchOnMount,
     select: (rows) => {
       const list = rows.map(personalize);

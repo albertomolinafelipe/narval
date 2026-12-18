@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from "react";
+import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { Loader2 } from "lucide-react";
 import type { Startup } from "@/lib/api/gen";
@@ -8,12 +9,8 @@ import { useAuthGuard } from "@/lib/use-auth-guard";
 import { useStartupsQuery } from "@/lib/api/use-startups-query";
 import { useGeocode } from "@/lib/use-geocode";
 import { useMediaQuery } from "@/lib/use-media-query";
-import StartupPageClient from "./startup-page-client";
-import {
-  StartupsToolbar,
-  type View,
-  type SortMode,
-} from "./_components/startups-toolbar";
+import { StartupPreview } from "./_components/startup-preview";
+import { StartupsToolbar, type SortMode } from "./_components/startups-toolbar";
 import { StartupListRow } from "./_components/startup-list-row";
 import { StartupDetailPlaceholder } from "./_components/startup-detail-placeholder";
 import { ConstraintChips } from "./_components/constraint-chips";
@@ -44,18 +41,11 @@ const CLOSE_MS = 240;
 const TEAM_TOP = TEAM_SCALE[TEAM_SCALE.length - 1];
 const TEAM_DOMAIN: Range = [TEAM_SCALE[0], TEAM_TOP];
 
-interface Props {
-  showFavoritedOnly?: boolean;
-  initialView?: View;
-}
-
-export default function StartupsClient({
-  showFavoritedOnly = false,
-  initialView = "list",
-}: Props) {
+export default function StartupsClient() {
+  const params = useSearchParams();
   const requireAuth = useAuthGuard();
   const isMobile = useMediaQuery("(max-width: 767px)");
-  const [selected, setSelected] = useState<Startup | null>(null);
+  const [selectedId, setSelectedId] = useState<Startup["id"] | null>(null);
   const [constraints, setConstraints] = useState<Constraint[]>([]);
   const [industries, setIndustries] = useState<string[]>([]);
   const [stages, setStages] = useState<string[]>([]);
@@ -64,11 +54,14 @@ export default function StartupsClient({
   const [foundedRange, setFoundedRange] = useState<Range | null>(null);
   const [teamRange, setTeamRange] = useState<Range | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [showMap, setShowMap] = useState(initialView === "map");
+  const [showMap, setShowMap] = useState(params.get("view") === "map");
+  const inline = isMobile || showMap;
   const [sort, setSort] = useState<SortMode>("recent");
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
-  const [showFavorites, setShowFavorites] = useState(showFavoritedOnly);
+  const [showFavorites, setShowFavorites] = useState(
+    params.get("favorited") === "true",
+  );
   // Id of the row playing its collapse animation before it unmounts.
   const [closingId, setClosingId] = useState<Startup["id"] | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -103,7 +96,7 @@ export default function StartupsClient({
   );
 
   // Geocode locations client-side
-  const { coordsMap } = useGeocode(locations);
+  const { coordsMap } = useGeocode(showMap ? locations : []);
 
   // Slider bounds derived from the loaded list. Values of 0 mean "unset" and are
   // excluded; the upper bound is forced above the lower so the slider is valid
@@ -154,14 +147,9 @@ export default function StartupsClient({
     [constraints],
   );
 
-  // Auto-deselect if the selected item is filtered out.
-  const visibleIds = useMemo(
-    () => new Set(filtered.map((s) => s.id)),
-    [filtered],
-  );
-  if (selected && !visibleIds.has(selected.id)) {
-    setSelected(null);
-  }
+  // Derive the panel from the current list so favorite and boost updates flow through.
+  const selected = filtered.find((s) => s.id === selectedId);
+  if (selectedId && !selected) setSelectedId(null);
 
   // Keep a row rendered while it plays its `drop-close` animation, then drop it.
   function startClosing(id: Startup["id"]) {
@@ -178,8 +166,8 @@ export default function StartupsClient({
   function collapse() {
     if (!selected) return;
     setRestoreOpenId(null);
-    startClosing(selected.id);
-    setSelected(null);
+    if (inline) startClosing(selected.id);
+    setSelectedId(null);
   }
 
   // Clear any pending collapse timer on unmount.
@@ -233,7 +221,7 @@ export default function StartupsClient({
       if (match) {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from sessionStorage
         setRestoreOpenId(match.id);
-        setSelected(match);
+        setSelectedId(match.id);
       }
     }
 
@@ -252,7 +240,7 @@ export default function StartupsClient({
   // gently scroll the opened header to the top of the list if it isn't fully
   // visible. Skipped for a row restored from storage (that sets its own scroll).
   useEffect(() => {
-    if (selected == null || restoreOpenId === selected.id) return;
+    if (!inline || !selectedId || restoreOpenId === selectedId) return;
     let raf = 0;
     const t = setTimeout(() => {
       const li = selectedRowRef.current;
@@ -280,20 +268,18 @@ export default function StartupsClient({
       clearTimeout(t);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [selected, restoreOpenId]);
+  }, [inline, selectedId, restoreOpenId]);
 
   function handleStartupClick(startup: Startup) {
     // Any manual interaction ends the "restored" state, so rows animate again.
     setRestoreOpenId(null);
-    // Selecting a startup expands its row inline into the detail card ("tall
-    // row"); clicking it again collapses it with an animation.
     if (selected?.id === startup.id) {
       collapse();
       return;
     }
     // Switching: animate the previously open row out while the new one opens.
-    if (selected) startClosing(selected.id);
-    setSelected(startup);
+    if (inline && selected) startClosing(selected.id);
+    setSelectedId(startup.id);
   }
 
   function handleToggleLocation(location: string) {
@@ -403,9 +389,9 @@ export default function StartupsClient({
   );
 
   const inlineDetail = (s: Startup) => (
-    <StartupPageClient
+    <StartupPreview
       startup={s}
-      compact={true}
+
       closing={closingId === s.id}
       // A row restored from storage renders already-open, without the drop-in.
       animateOpen={restoreOpenId !== s.id}
@@ -432,7 +418,7 @@ export default function StartupsClient({
         filtered.map((s) =>
           // Render as the inline card while selected, and keep rendering it
           // through its collapse animation (closingId) before the row returns.
-          selected?.id === s.id || closingId === s.id ? (
+          inline && (selected?.id === s.id || closingId === s.id) ? (
             <li
               key={s.id}
               ref={selected?.id === s.id ? selectedRowRef : undefined}
@@ -486,29 +472,30 @@ export default function StartupsClient({
       {panel}
       {chips}
 
-      {/* Left: list (always). Startup details expand inline in the list itself;
-          the right panel shows the map when toggled on, else its own info. */}
+      {/* Map mode keeps the map available and shows details inline. */}
       <div className="flex w-full flex-1 gap-4 overflow-hidden">
-        <div
-          className="flex flex-col transition-[width] duration-300 ease-in-out"
-          style={{ width: isMobile ? "100%" : "66.666%" }}
-        >
-          {listEl}
-        </div>
+        <div className="flex min-w-0 flex-1 flex-col">{listEl}</div>
 
-        <div
-          className="flex flex-col overflow-hidden transition-[width,opacity] duration-300 ease-in-out max-md:hidden"
-          style={{
-            width: isMobile ? "0%" : "33.333%",
-            opacity: isMobile ? 0 : 1,
-          }}
-        >
-          {showMap ? (
+        <div className="hidden min-w-0 flex-col overflow-hidden md:flex md:w-2/5 lg:w-1/3">
+          {isMobile ? null : showMap ? (
             <div className="h-full w-full overflow-hidden">{mapEl}</div>
           ) : (
-            <div className="flex h-full flex-col overflow-y-auto rounded-xl border border-border bg-bg">
-              <StartupDetailPlaceholder />
-            </div>
+            <aside
+              key={selected?.id ?? "welcome"}
+              aria-label="Startup details"
+              className="h-full overflow-y-auto rounded-xl border border-border bg-bg [overflow-wrap:anywhere]"
+            >
+              {selected ? (
+                <StartupPreview
+                  startup={selected}
+
+                  animateOpen={false}
+                  onClose={collapse}
+                />
+              ) : (
+                <StartupDetailPlaceholder />
+              )}
+            </aside>
           )}
         </div>
       </div>

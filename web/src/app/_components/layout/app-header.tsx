@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { directoryQuery } from "@/lib/api/use-startups-query";
 import { signOut } from "@/lib/nhost";
 import Link from "next/link";
-import Image from "next/image";
+import { UserAvatar } from "./user-avatar";
 import { usePathname } from "next/navigation";
 import { ChevronRight, Menu, X, User } from "lucide-react";
 import { useUser } from "@/lib/user";
@@ -36,6 +38,15 @@ const baseTabs: Tab[] = [
 
 export default function AppHeader({ customTab }: AppHeaderProps = {}) {
   const pathname = usePathname();
+  const cache = useQueryClient();
+  const warmDirectory = () => {
+    void cache.prefetchQuery(directoryQuery);
+  };
+  const directoryEvents = {
+    onPointerEnter: warmDirectory,
+    onFocus: warmDirectory,
+    onPointerDown: warmDirectory,
+  };
   const isHome = pathname === "/";
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, authenticated, loading } = useUser();
@@ -131,6 +142,7 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
               <Link
                 key={tab.label}
                 href={tab.href}
+                {...(tab.href === "/startups" ? directoryEvents : {})}
                 className="rounded-md px-3 py-1.5 text-sm font-medium text-text-muted transition hover:bg-bg-subtle hover:text-text"
               >
                 {tab.label}
@@ -155,7 +167,7 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
 
       {/* Right: theme + user (desktop) / chevron (mobile) */}
       <div className="flex items-center gap-3">
-        <div className="max-md:hidden">
+        <div className="hidden h-8 items-center md:flex">
           <ThemeToggle />
         </div>
         <div className="max-md:hidden">
@@ -199,6 +211,7 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
                 <Link
                   key={tab.label}
                   href={tab.href}
+                  {...(tab.href === "/startups" ? directoryEvents : {})}
                   onClick={() => setMobileOpen(false)}
                   className={`flex items-center rounded-lg border-l-2 px-3 py-2.5 text-sm transition ${
                     active
@@ -223,20 +236,7 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
                       className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-text transition hover:bg-bg-subtle"
                     >
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-bg-subtle">
-                        {user.logo_url ? (
-                          <Image
-                            src={user.logo_url}
-                            alt="Profile"
-                            width={32}
-                            height={32}
-                            className="h-full w-full object-cover"
-                            unoptimized
-                          />
-                        ) : (
-                          <span className="text-xs font-bold text-brand">
-                            {user.email.charAt(0).toUpperCase()}
-                          </span>
-                        )}
+                        <UserAvatar user={user} />
                       </span>
                       <span className="truncate">{user.email}</span>
                     </Link>
