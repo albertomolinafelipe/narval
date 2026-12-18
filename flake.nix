@@ -16,6 +16,7 @@
           packages = with pkgs; [
             # Web frontend
             nodejs_24
+            nhost-cli
           ];
 
           shellHook = ''
