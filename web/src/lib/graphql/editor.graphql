@@ -1,0 +1,20 @@
+query MyProfile($owner: uuid!) {
+  startups(
+    where: { owner_id: { _eq: $owner }, claimed: { _eq: true } }
+    limit: 1
+  ) {
+    ...ProfileFields
+  }
+}
+
+mutation CreateProfile($name: String!) {
+  insert_startups_one(object: { name: $name }) {
+    ...ProfileFields
+  }
+}
+
+mutation EditProfile($id: uuid!, $patch: startups_set_input!) {
+  update_startups_by_pk(pk_columns: { id: $id }, _set: $patch) {
+    ...ProfileFields
+  }
+}
