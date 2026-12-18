@@ -1,5 +1,5 @@
 NHOST ?= nhost
-.PHONY: dev backend install test lint lint-check build image
+.PHONY: dev backend install test lint lint-check build image stop migrate recover-media import-local format generate typecheck test-local
 dev:
 	cd web && npm run dev
 backend:
@@ -16,16 +16,16 @@ build:
 	cd web && npm run build
 image:
 	docker build -t narval-web web
-local-db:
-	docker exec -i narval-postgres-1 psql -U postgres -d local -v ON_ERROR_STOP=1
 stop:
 	$(NHOST) down
 migrate: stop
 	$(MAKE) backend
-BACKUP ?= $(firstword $(wildcard narval-do-backup-*))
+BACKUP ?= $(wildcard narval-do-backup-*)
 recover-media:
+	@test -d "$(BACKUP)" || { echo "Set BACKUP to one backup directory"; exit 1; }
 	bash scripts/recover-media.sh "$(BACKUP)"/minio-*.tar.gz "$(BACKUP)/recovered-media"
 import-local:
+	@test -d "$(BACKUP)/recovered-media" || { echo "Run make recover-media first"; exit 1; }
 	node scripts/import-local.mjs "$(BACKUP)"/pg_dumpall-*.sql.gz "$(BACKUP)/recovered-media"
 format:
 	cd web && npm exec -- prettier --write $(FILES)
