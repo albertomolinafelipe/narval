@@ -5,31 +5,18 @@ import Link from "next/link";
 import { useUser } from "@/lib/user";
 import { useEffect, useState } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
-import {
-  Star,
-  Share2,
-  Check,
-  Mail,
-  BadgeCheck,
-  Pencil,
-  Eye,
-  ArrowUpRight,
-} from "lucide-react";
-import { MdLocationOn, MdGroups } from "react-icons/md";
+import { Star, Share2, Check, BadgeCheck, Pencil, Eye } from "lucide-react";
 import type { Startup } from "@/lib/api/gen";
 import { useAuthGuard } from "@/lib/use-auth-guard";
 import {
   useStartupQuery,
   useFavoriteMutation,
 } from "@/lib/api/use-startups-query";
-import { Avatar, Pill } from "@/app/_components/shared/list-panel";
+import { Avatar } from "@/app/_components/shared/list-panel";
 import { Button } from "@/components/ui/button";
 import { BoostButton } from "@/app/_components/shared/boost-button";
-import { BoostCounter } from "@/app/_components/shared/boost-counter";
-import { getTechIcon, parseTechStack } from "@/lib/tech-icons";
 import { trackViewDetail, trackFavorite } from "@/lib/analytics";
 import { startupPath, startupEditPath } from "@/lib/startup-url";
-import { getStartupSocials, getStartupProductLinks } from "@/lib/startup/links";
 import { ProfileTabs } from "./_profile/profile-tabs";
 import { ProfileEditProvider } from "./_profile/edit-context";
 import { EditableText } from "./_profile/editable";
@@ -38,29 +25,17 @@ import { SocialsColumn } from "./_profile/socials";
 import { MetaPills } from "./_profile/meta-pills";
 import { SetupBanner } from "./_profile/setup-banner";
 import { useProfileImage } from "@/lib/startup/use-profile-image";
-import { Section, SocialLink } from "./_profile/ui";
-import { StartupLinks } from "./_profile/startup-links";
 
 interface Props {
   startup: Startup;
-  compact?: boolean;
   /** Full-page edit mode — renders inline edit affordances for the owner. */
   editable?: boolean;
-  /** Compact "tall row": play the collapse animation instead of the drop-in. */
-  closing?: boolean;
-  /** Compact "tall row": play the drop-in on open (off when restored open). */
-  animateOpen?: boolean;
-  onClose?: () => void;
 }
 
 //  Main component
 export default function StartupPageClient({
   startup: initialStartup,
-  compact = false,
   editable = false,
-  closing = false,
-  animateOpen = true,
-  onClose,
 }: Props) {
   const { user } = useUser();
   const requireAuth = useAuthGuard();
@@ -91,21 +66,14 @@ export default function StartupPageClient({
 
   // Track page view (only in full page mode)
   useEffect(() => {
-    if (!compact && !editable) {
+    if (!editable) {
       trackViewDetail("startup", startup.id.toString(), {
         name: startup.name,
         industry: startup.industry,
         stage: startup.stage,
       });
     }
-  }, [
-    compact,
-    editable,
-    startup.id,
-    startup.name,
-    startup.industry,
-    startup.stage,
-  ]);
+  }, [editable, startup.id, startup.name, startup.industry, startup.stage]);
 
   async function handleFavorite() {
     if (!requireAuth()) return;
@@ -126,205 +94,6 @@ export default function StartupPageClient({
 
   const banner = useProfileImage(startup.banner_image);
   const logo = useProfileImage(startup.logo_url);
-
-  const socialLinks = getStartupSocials(startup);
-  const productLinkItems = getStartupProductLinks(startup);
-
-  const techTags = parseTechStack(startup.tech_stack);
-
-  const openRoleTags = startup.open_roles
-    ? startup.open_roles
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean)
-    : [];
-
-  // Compact mode: simplified panel view
-  if (compact) {
-    return (
-      <div className="flex flex-col">
-        {/* Header — mirrors a collapsed list row (accent gradient background).
-            Clicking the row collapses it; the button opens the full profile.
-            While collapsing it reverts to a plain row (no gradient, no button)
-            so it eases back into the normal list. */}
-        <div
-          className={`flex w-full items-center gap-3 border-b border-border px-4 py-3 ${
-            closing ? "" : "bg-gradient-to-r from-brand/30 to-transparent"
-          }`}
-        >
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex min-w-0 flex-1 items-center gap-3 text-left"
-          >
-            <div className="shrink-0">
-              <BoostCounter startup={startup} />
-            </div>
-            <Avatar entity={startup} size={12} />
-
-            <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-1 text-sm font-medium text-text">
-                <span className="truncate">{startup.name}</span>
-                {startup.verified && (
-                  <BadgeCheck size={13} className="shrink-0 text-brand" />
-                )}
-              </p>
-              {startup.verified
-                ? startup.website && (
-                    <p className="truncate text-xs text-text-muted">
-                      {startup.website}
-                    </p>
-                  )
-                : startup.contact_general && (
-                    <p className="truncate text-xs text-text-muted">
-                      {startup.contact_general}
-                    </p>
-                  )}
-              {(startup.tagline || startup.description) && (
-                <p className="mt-1 line-clamp-2 text-xs text-text-subtle max-md:hidden">
-                  {startup.tagline ?? startup.description}
-                </p>
-              )}
-            </div>
-          </button>
-
-          {!closing && (
-            <Button asChild variant="outline" size="lg" className="shrink-0">
-              <Link href={startupPath(startup)}>
-                <span className="max-md:hidden">View profile</span>
-                <ArrowUpRight size={16} />
-              </Link>
-            </Button>
-          )}
-        </div>
-
-        {/* Body — drops open from under the header so the list below eases
-            down instead of snapping to full height; reverses on collapse. */}
-        <div
-          className={
-            closing ? "drop-close" : animateOpen ? "drop-open" : "drop-static"
-          }
-        >
-          <div className="min-h-0 overflow-hidden">
-            <div className="flex flex-col gap-6 px-6 py-5">
-              {/* Tagline + metadata pills */}
-              <div className="flex flex-col gap-3">
-                {startup.tagline && (
-                  <p className="text-sm text-text-muted">{startup.tagline}</p>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  {startup.stage && <Pill label={startup.stage} />}
-                  {startup.industry && <Pill label={startup.industry} />}
-                  {startup.location && (
-                    <Pill
-                      icon={<MdLocationOn size={14} />}
-                      label={startup.location}
-                    />
-                  )}
-                  {startup.team_size != null && startup.team_size > 0 && (
-                    <Pill
-                      icon={<MdGroups size={14} />}
-                      label={`${startup.team_size} people`}
-                    />
-                  )}
-                </div>
-              </div>
-
-              {/* About */}
-              {(startup.description || socialLinks.length > 0) && (
-                <Section title="About">
-                  {startup.description && (
-                    <p className="text-sm leading-relaxed text-text-muted">
-                      {startup.description}
-                    </p>
-                  )}
-                  <StartupLinks
-                    links={socialLinks}
-                    className={startup.description ? "mt-4" : undefined}
-                  />
-                </Section>
-              )}
-
-              {/* Tech stack */}
-              {techTags.length > 0 && (
-                <Section title="Tech stack">
-                  <div className="flex flex-wrap gap-2">
-                    {techTags.map((tag) => (
-                      <Pill
-                        key={tag}
-                        icon={getTechIcon(tag)}
-                        label={tag}
-                        variant="code"
-                      />
-                    ))}
-                  </div>
-                </Section>
-              )}
-
-              {/* Funding */}
-              {startup.is_raising && (
-                <Section title="Funding">
-                  <div className="flex flex-col gap-3">
-                    <div className="flex flex-wrap gap-2">
-                      {startup.current_round && (
-                        <Pill label={startup.current_round} variant="accent" />
-                      )}
-                      {startup.funding_ask && (
-                        <Pill label={startup.funding_ask} />
-                      )}
-                    </div>
-                    {startup.funding_use && (
-                      <p className="text-sm leading-relaxed text-text-muted">
-                        {startup.funding_use}
-                      </p>
-                    )}
-                    {startup.contact_funding && (
-                      <div className="flex flex-wrap gap-3 pt-1">
-                        <SocialLink
-                          href={`mailto:${startup.contact_funding}`}
-                          label={startup.contact_funding}
-                        >
-                          <Mail size={14} />
-                        </SocialLink>
-                      </div>
-                    )}
-                  </div>
-                </Section>
-              )}
-
-              {/* Talent / open roles */}
-              {startup.is_hiring && openRoleTags.length > 0 && (
-                <Section title="We're hiring">
-                  <div className="flex flex-wrap gap-2">
-                    {openRoleTags.map((role) => (
-                      <Pill key={role} label={role} variant="accent" />
-                    ))}
-                  </div>
-                  {startup.contact_talent && (
-                    <div className="mt-3 flex flex-wrap gap-3">
-                      <SocialLink
-                        href={`mailto:${startup.contact_talent}`}
-                        label={startup.contact_talent}
-                      >
-                        <Mail size={14} />
-                      </SocialLink>
-                    </div>
-                  )}
-                </Section>
-              )}
-
-              {/* Product links */}
-              {productLinkItems.length > 0 && (
-                <Section title="Product">
-                  <StartupLinks links={productLinkItems} />
-                </Section>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   // Full page mode. Editing is gated on both real ownership AND the edit route
   // (`editable`) — the public page renders read-only even for the owner.
