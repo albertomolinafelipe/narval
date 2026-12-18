@@ -3,8 +3,8 @@ import { getStartupById, listPublicStartups } from "./startups";
 
 function directory(body: unknown) {
   vi.stubEnv("NHOST_GRAPHQL_URL", "https://example.test/v1/graphql");
-  const request = vi.fn(async (_url: string, _init: RequestInit) =>
-    Response.json(body),
+  const request = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(
+    async () => Response.json(body),
   );
   vi.stubGlobal("fetch", request);
   return request;
@@ -51,4 +51,34 @@ it("only matches verified domains and handles an empty result", async () => {
 it("does not misreport GraphQL errors as an empty directory", async () => {
   directory({ errors: [{ message: "permission denied" }] });
   await expect(listPublicStartups()).rejects.toThrow("Directory query failed");
+});
+
+it("resolves unowned profiles and nested media against the current storage host", async () => {
+  vi.stubEnv("NHOST_STORAGE_URL", "https://storage.example/v1/");
+  const id = "b3411234-e784-48ff-aad1-43c145cb61e0";
+  const ref = `nhost://${id}`;
+  const url = `https://storage.example/v1/files/${id}`;
+  directory({
+    data: {
+      startups: [
+        {
+          id,
+          name: "Example",
+          owner_id: null,
+          created_at: "2026-01-01T12:00:00Z",
+          logo_url: ref,
+          banner_image: ref,
+          founders: [{ name: "Alex", photo_url: ref }],
+          gallery: JSON.stringify([ref]),
+        },
+      ],
+    },
+  });
+  expect(await getStartupById(id)).toMatchObject({
+    owner_id: "",
+    logo_url: url,
+    banner_image: url,
+    founders: [{ photo_url: url }],
+    gallery: JSON.stringify([url]),
+  });
 });

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { zStartup } from "./gen/zod.gen";
+import { galleryUrls, mediaUrl } from "../startup/media";
 
 const fields = `id name owner_id profile_setup claimed verified verified_domain
   instagram_verified tagline description about video_url milestones website
@@ -9,6 +10,16 @@ const fields = `id name owner_id profile_setup claimed verified verified_domain
   contributing_text contact_general contact_funding contact_talent created_at updated_at`;
 
 const row = zStartup.extend({
+  owner_id: z.string().default(""),
+  logo_url: z.string().transform(mediaUrl).optional(),
+  banner_image: z.string().transform(mediaUrl).optional(),
+  gallery: z.string().transform(galleryUrls).optional(),
+  founders: zStartup.shape.founders.transform((founders) =>
+    founders?.map((founder) => ({
+      ...founder,
+      photo_url: founder.photo_url && mediaUrl(founder.photo_url),
+    })),
+  ),
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }).optional(),
 });
