@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useEffect } from "react";
+import { signOut } from "@/lib/nhost";
 import { useRouter } from "next/navigation";
 import { useMyStartup, useUser } from "@/lib/user";
 import Link from "next/link";
@@ -171,6 +172,9 @@ export default function UserMenu() {
                 Instagram verifications
               </Link>
             )}
+            <Button variant="ghost" onClick={() => void signOut()}>
+              Sign out
+            </Button>
             {hasProfile && (
               <Link
                 href={profilePath}

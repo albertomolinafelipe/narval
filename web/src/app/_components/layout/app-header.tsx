@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { signOut } from "@/lib/nhost";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -235,6 +236,9 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
                     </span>
                     <span className="truncate">{user.email}</span>
                   </Link>
+                  <button type="button" onClick={() => void signOut()}>
+                    Sign out
+                  </button>
                 </div>
               ) : (
                 <button

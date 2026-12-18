@@ -42,9 +42,9 @@ export function trackEvent(
  * This allows tracking individual user journeys across sessions
  * @param email - User's email address as unique identifier
  */
-export function identifySession(email: string) {
+export function identifySession(userId: string) {
   if (typeof window !== "undefined" && window.umami) {
-    window.umami.identify(email);
+    window.umami.identify(userId);
   }
 }
 
