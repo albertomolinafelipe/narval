@@ -10,6 +10,8 @@ import { useUser } from "@/lib/user";
 import { useAuthModal } from "@/app/_components/auth/auth-modal-context";
 import ThemeToggle from "@/app/_components/layout/theme-toggle";
 import UserMenu from "@/app/_components/layout/user-menu";
+import { ProfileLink } from "./profile-link";
+import { startupEditPath } from "@/lib/startup-url";
 import NarvalLogo from "@/app/_components/layout/narval-logo";
 
 interface Tab {
@@ -68,7 +70,7 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
 
   const profilePath =
     user?.account_type === "startup" && user.profile_id
-      ? `/startups/in/${user.profile_id}`
+      ? startupEditPath({ id: user.profile_id })
       : "/startups";
 
   return (
@@ -212,34 +214,37 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
             {/* Profile / sign-in */}
             {!loading &&
               (authenticated && user ? (
-                <div className="flex items-center gap-1">
-                  <Link
-                    href={profilePath}
-                    onClick={() => setMobileOpen(false)}
-                    className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-text transition hover:bg-bg-subtle"
-                  >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-bg-subtle">
-                      {user.logo_url ? (
-                        <Image
-                          src={user.logo_url}
-                          alt="Profile"
-                          width={32}
-                          height={32}
-                          className="h-full w-full object-cover"
-                          unoptimized
-                        />
-                      ) : (
-                        <span className="text-xs font-bold text-brand">
-                          {user.email.charAt(0).toUpperCase()}
-                        </span>
-                      )}
-                    </span>
-                    <span className="truncate">{user.email}</span>
-                  </Link>
-                  <button type="button" onClick={() => void signOut()}>
-                    Sign out
-                  </button>
-                </div>
+                <>
+                  <ProfileLink onClick={() => setMobileOpen(false)} />
+                  <div className="flex items-center gap-1">
+                    <Link
+                      href={profilePath}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-text transition hover:bg-bg-subtle"
+                    >
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-bg-subtle">
+                        {user.logo_url ? (
+                          <Image
+                            src={user.logo_url}
+                            alt="Profile"
+                            width={32}
+                            height={32}
+                            className="h-full w-full object-cover"
+                            unoptimized
+                          />
+                        ) : (
+                          <span className="text-xs font-bold text-brand">
+                            {user.email.charAt(0).toUpperCase()}
+                          </span>
+                        )}
+                      </span>
+                      <span className="truncate">{user.email}</span>
+                    </Link>
+                    <button type="button" onClick={() => void signOut()}>
+                      Sign out
+                    </button>
+                  </div>
+                </>
               ) : (
                 <button
                   type="button"

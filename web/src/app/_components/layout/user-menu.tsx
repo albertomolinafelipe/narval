@@ -2,44 +2,21 @@
 
 import { useRef, useState, useEffect } from "react";
 import { signOut } from "@/lib/nhost";
-import { useRouter } from "next/navigation";
 import { useMyStartup, useUser } from "@/lib/user";
 import Link from "next/link";
 import Image from "next/image";
-import { AlertCircle, BadgeCheck, Plus, User } from "lucide-react";
+import { AlertCircle, BadgeCheck, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { createAdminStartup } from "@/lib/api/gen";
-import { unwrap } from "@/lib/api/unwrap";
+import { ProfileLink } from "./profile-link";
 import { useAuthModal } from "../auth/auth-modal-context";
 
 export default function UserMenu() {
   const { user, authenticated, loading } = useUser();
   const { data: myStartup } = useMyStartup();
   const { openModal } = useAuthModal();
-  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [creating, setCreating] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const profileSetup = myStartup ? (myStartup.profile_setup ?? false) : null;
-  const profileId = myStartup?.id ?? null;
-
-  async function handleNewProfile() {
-    const name = window.prompt("Startup name for the new profile")?.trim();
-    if (!name) return;
-    setCreating(true);
-    try {
-      const { id } = await unwrap(createAdminStartup({ body: { name } }));
-      setOpen(false);
-      router.push(`/startups/in/${id}/edit`);
-    } catch (err) {
-      window.alert(
-        err instanceof Error ? err.message : "Failed to create profile",
-      );
-    } finally {
-      setCreating(false);
-    }
-  }
-
   useEffect(() => {
     function onPointerDown(e: PointerEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) {
@@ -76,8 +53,6 @@ export default function UserMenu() {
   const accountType = user.account_type;
   const hasProfile = accountType === "startup";
   const showProfileWarning = hasProfile && profileSetup === false;
-
-  const profilePath = profileId ? `/startups/in/${profileId}` : "/startups";
 
   return (
     <div ref={ref} className="relative z-50">
@@ -151,17 +126,7 @@ export default function UserMenu() {
           )}
 
           <div className="p-2">
-            {user.is_admin && (
-              <button
-                type="button"
-                onClick={handleNewProfile}
-                disabled={creating}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-text transition hover:bg-bg-subtle disabled:opacity-50"
-              >
-                <Plus className="h-4 w-4" />
-                {creating ? "Creating…" : "New profile"}
-              </button>
-            )}
+            <ProfileLink onClick={() => setOpen(false)} />
             {user.is_admin && (
               <Link
                 href="/admin/instagram-verifications"
@@ -175,15 +140,6 @@ export default function UserMenu() {
             <Button variant="ghost" onClick={() => void signOut()}>
               Sign out
             </Button>
-            {hasProfile && (
-              <Link
-                href={profilePath}
-                onClick={() => setOpen(false)}
-                className="flex w-full items-center rounded-lg px-3 py-2 text-sm text-text transition hover:bg-bg-subtle"
-              >
-                Your profile
-              </Link>
-            )}
           </div>
         </div>
       )}
