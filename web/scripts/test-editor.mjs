@@ -1,3 +1,9 @@
+import { adminRequest } from "../src/lib/graphql/admin.ts";
+import {
+  AdminDirectoryDocument,
+  SetInstagramVerifiedDocument,
+  TransferStartupDocument,
+} from "../src/lib/graphql/admin-generated.ts";
 import { request } from "../src/lib/graphql/request.ts";
 import {
   MyProfileDocument,
@@ -93,13 +99,25 @@ async function check() {
     (await edit(owner, id, { tagline: "Private", logo_url: ref })).logo_url,
     ref,
   );
-  assert.notEqual(
+  assert.equal(
     (await local("storage", "/files/" + image, undefined, false)).status,
     200,
   );
   const preview = await owner.storage.getFile(image);
   assert(preview.body instanceof Blob && preview.body.size > 0);
-  await assert.rejects(other.storage.getFile(image));
+  assert((await other.storage.getFile(image)).body.size > 0);
+  await assert.rejects(adminRequest(other, AdminDirectoryDocument, {}));
+  await assert.rejects(edit(owner, id, { instagram_verified: true }));
+  const admin = await account("custodian");
+  const custodian = admin.getUserSession().user.id;
+  await graphql(
+    'mutation Grant($id:uuid!){insertAuthUserRole(object:{userId:$id,role:"narval_admin"}){id}}',
+    { id: custodian },
+  );
+  await admin.refreshSession(0);
+  assert(admin.getUserSession().user.roles.includes("narval_admin"));
+  const directory = () => adminRequest(admin, AdminDirectoryDocument, {});
+  assert(!(await directory()).startups.some((s) => s.id === id));
   await create(other, run + "-other");
   const otherImage = await upload(other);
   await assert.rejects(
@@ -128,12 +146,59 @@ async function check() {
     200,
   );
   await edit(owner, id, { founders: [] });
-  assert.notEqual(
+  assert.equal(
     (await local("storage", "/files/" + image, undefined, false)).status,
     200,
   );
+  const instagram = "https://instagram.com/example";
+  await edit(owner, id, { instagram });
+  const verify = (handle) =>
+    adminRequest(admin, SetInstagramVerifiedDocument, {
+      id,
+      instagram: handle,
+      verified: true,
+    });
+  assert.equal((await verify("stale")).update_startups.affected_rows, 0);
+  assert.equal((await verify(instagram)).update_startups.affected_rows, 1);
+  assert(
+    (await directory()).startups.find((s) => s.id === id).instagram_verified,
+  );
+  await edit(owner, id, { instagram: "different" });
+  assert.equal(
+    (await directory()).startups.find((s) => s.id === id).instagram_verified,
+    false,
+  );
+  const recipient = await account("recipient");
+  const target = recipient.getUserSession().user.id;
+  const { insert_startups_one: shell } = await graphql(
+    "mutation Shell($row:startups_insert_input!){insert_startups_one(object:$row){id}}",
+    {
+      row: {
+        name: run + "-shell",
+        owner_id: custodian,
+        profile_setup: true,
+        logo_url: ref,
+      },
+    },
+  );
+  const transfer = (startup, to) =>
+    adminRequest(admin, TransferStartupDocument, {
+      id: startup,
+      recipient: to,
+    });
+  assert.deepEqual((await transfer(id, target)).transfer_startup, []);
+  await assert.rejects(transfer(shell.id, owner.getUserSession().user.id));
+  assert.equal(
+    (await transfer(shell.id, target)).transfer_startup[0].id,
+    shell.id,
+  );
+  assert.deepEqual((await transfer(shell.id, custodian)).transfer_startup, []);
+  assert.equal(
+    (await edit(recipient, shell.id, { gallery: "[]" })).logo_url,
+    ref,
+  );
   console.log(
-    "Owner isolation, draft visibility, uploads, publication and removal passed",
+    "Owner isolation, public photos, admin permissions, verification and transfer passed",
   );
 }
 try {

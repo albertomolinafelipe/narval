@@ -14,7 +14,6 @@
 - "!include public_boost_counts.yaml"
 - "!include public_boosts.yaml"
 - "!include public_favorites.yaml"
-- "!include public_startup_assets.yaml"
 - "!include public_startups.yaml"
 - "!include storage_buckets.yaml"
 - "!include storage_files.yaml"

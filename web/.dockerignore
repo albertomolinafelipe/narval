@@ -37,3 +37,5 @@ npm-debug.log*
 .open-next
 .wrangler
 .dev.vars*
+
+.admin-schema.graphql

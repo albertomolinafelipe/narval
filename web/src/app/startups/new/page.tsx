@@ -48,8 +48,8 @@ export default function NewProfilePage() {
         ) : (
           <form className="space-y-4" onSubmit={submit}>
             <p className="text-text-muted">
-              Your draft stays private until you publish it. You can create one
-              startup per account.
+              Your draft is private, but uploaded photos are public immediately.
+              You can create one startup per account.
             </p>
             <label className="block space-y-2">
               <span>Startup name</span>

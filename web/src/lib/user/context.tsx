@@ -23,7 +23,7 @@ function profile(session: StoredSession | null): User | null {
     nickname: displayName,
     logo_url: avatarUrl || undefined,
     account_type: "user",
-    is_admin: false,
+    is_admin: session.user.roles.includes("narval_admin"),
   };
 }
 

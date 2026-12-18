@@ -1,0 +1,29 @@
+query AdminDirectory {
+  startups(order_by: { name: asc }) {
+    id
+    name
+    instagram
+    instagram_verified
+    owner_id
+    claimed
+  }
+}
+
+mutation SetInstagramVerified(
+  $id: uuid!
+  $instagram: String!
+  $verified: Boolean!
+) {
+  update_startups(
+    where: { id: { _eq: $id }, instagram: { _eq: $instagram } }
+    _set: { instagram_verified: $verified }
+  ) {
+    affected_rows
+  }
+}
+
+mutation TransferStartup($id: uuid!, $recipient: uuid!) {
+  transfer_startup(args: { startup: $id, recipient: $recipient }) {
+    id
+  }
+}
