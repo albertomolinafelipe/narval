@@ -65,9 +65,16 @@ rows or storage files**. Importing data to a hosted project is a separate step.
 For CLI linking use `nix develop --command nhost link`; the older CLI 1.42.1
 queries the removed `workspaces` field.
 
-Netlify deploys `web/` automatically when `main` changes. Build settings live in
-`netlify.toml`. No release tag is needed. For other Next.js hosts use `web/` as
-the project root, or build a standalone container locally with `make image`.
+Cloudflare Workers serves `gonarval.com` and `www.gonarval.com` through custom
+domains on `narval-web`. GitHub Actions checks the OpenNext bundle on PRs and
+deploys from `main`. Configure the `CLOUDFLARE_ACCOUNT_ID` repository variable,
+`CLOUDFLARE_API_TOKEN` secret (Workers Scripts Edit for the hosting account),
+and optional `NEXT_PUBLIC_MAPBOX_TOKEN` secret (public `pk.` token only).
+Use `make worker-check` for a local build and dry run. After `make worker-login`,
+`make worker-deploy` publishes the last built bundle. Public runtime endpoints
+live in `web/wrangler.jsonc`. Keep custom domains managed in Cloudflare.
+
+For other Next.js hosts use `web/` as the project root or `make image`.
 
 Set `NHOST_GRAPHQL_URL`, `NHOST_STORAGE_URL` and `NHOST_AUTH_URL` to public
 service endpoints at runtime. Never pass an admin secret to the web app. See
