@@ -4,8 +4,8 @@ import { UserAvatar } from "@/app/_components/layout/user-avatar";
 
 it("uses stable local pixels for empty and default Nhost photos", () => {
   const { container, rerender } = render(<UserAvatar user={{ id: "one" }} />);
-  const icon = container.innerHTML;
-  expect(container.querySelector("svg")).toBeTruthy();
+  const icon = container.querySelector("img")!.src;
+  expect(container.querySelector("img")!.src).toMatch(/^data:image\/svg\+xml/);
   rerender(
     <UserAvatar
       user={{
@@ -14,10 +14,9 @@ it("uses stable local pixels for empty and default Nhost photos", () => {
       }}
     />,
   );
-  expect(container.innerHTML).toBe(icon);
+  expect(container.querySelector("img")!.src).toBe(icon);
   rerender(<UserAvatar user={{ id: "two" }} />);
-  expect(container.innerHTML).not.toBe(icon);
-  expect(container.querySelector("img")).toBeNull();
+  expect(container.querySelector("img")!.src).not.toBe(icon);
 });
 
 it("keeps custom photos and falls back on load failure", () => {
@@ -27,5 +26,5 @@ it("keeps custom photos and falls back on load failure", () => {
   const image = container.querySelector("img")!;
   expect(new URL(image.src).pathname).toBe("/photo.jpg");
   fireEvent.error(image);
-  expect(container.querySelector("svg")).toBeTruthy();
+  expect(container.querySelector("img")!.src).toMatch(/^data:image\/svg\+xml/);
 });
