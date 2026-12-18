@@ -14,9 +14,8 @@
       {
         devShells.default = pkgs.mkShell {
           packages = with pkgs; [
-            # Web frontend
             nodejs_24
-            nhost-cli
+            (pkgs.callPackage ./nhost-cli.nix {})
           ];
         };
       });
