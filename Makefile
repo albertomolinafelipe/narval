@@ -16,7 +16,12 @@ build:
 	cd web && npm run build
 image:
 	docker build -t narval-web web
-.PHONY: migrate
-migrate:
-	$(NHOST) dev hasura migrate apply --database-name default
-	$(NHOST) dev hasura metadata apply
+local-db:
+	docker exec -i narval-postgres-1 psql -U postgres -d local -v ON_ERROR_STOP=1
+stop:
+	$(NHOST) down
+migrate: stop
+	$(MAKE) backend
+BACKUP ?= $(firstword $(wildcard narval-do-backup-*))
+recover-media:
+	bash scripts/recover-media.sh "$(BACKUP)"/minio-*.tar.gz "$(BACKUP)/recovered-media"
