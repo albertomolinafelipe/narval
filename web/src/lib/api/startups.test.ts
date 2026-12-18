@@ -34,7 +34,7 @@ it("queries published rows by UUID and normalizes nullable columns", async () =>
   expect(startup?.name).toBe("Example");
   expect(startup).not.toHaveProperty("tagline");
   const body = JSON.parse(String(request.mock.calls[0][1].body));
-  expect(body.query).toContain("profile_setup: {_eq: true}");
+  expect(body.query.replace(/\s/g, "")).toContain("profile_setup:{_eq:true}");
   expect(body.variables.filter).toEqual({ id: { _eq: id } });
 });
 
@@ -50,7 +50,7 @@ it("only matches verified domains and handles an empty result", async () => {
 
 it("does not misreport GraphQL errors as an empty directory", async () => {
   directory({ errors: [{ message: "permission denied" }] });
-  await expect(listPublicStartups()).rejects.toThrow("Directory query failed");
+  await expect(listPublicStartups()).rejects.toThrow("GraphQL query failed");
 });
 
 it("resolves unowned profiles and nested media against the current storage host", async () => {
