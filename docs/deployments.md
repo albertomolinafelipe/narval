@@ -1,0 +1,48 @@
+# Deployments
+
+A PR targets protected `main`. Merging starts two independent deployments.
+There is no release tag. Keep changes compatible during rollout and verify
+both sides before [importing data](import.md).
+
+## Web — Cloudflare Workers
+
+[GitHub Actions](../.github/workflows/ci.yml) installs dependencies, runs lint
+and tests, builds OpenNext and runs a Wrangler dry run. The production step
+only runs on `main` and uploads the built `narval-web` Worker. A manual run on
+`main` also deploys. PR builds do not deploy.
+
+- `CLOUDFLARE_ACCOUNT_ID`: GitHub repository variable.
+- `CLOUDFLARE_API_TOKEN`: GitHub Actions secret scoped to Workers Scripts Edit
+  for the hosting account. No Cloudflare personal login or DNS token in CI.
+- `NEXT_PUBLIC_MAPBOX_TOKEN`: optional Actions secret. This is a browser-visible
+  `pk.` token. Restrict its origins in Mapbox. Never use a secret Mapbox key.
+- [Wrangler configuration](../web/wrangler.jsonc): public Nhost endpoints,
+  static assets, self-binding and compatibility flags. No admin secrets.
+
+Cloudflare manages `gonarval.com` and `www.gonarval.com` as Worker custom
+domains with TLS. DNS should not also point these names at another provider.
+`make worker-check` builds and measures compressed size without deploying.
+Keep it under the plan limit. For an approved manual deploy only, run
+`make worker-login`, `make worker-check`, then `make worker-deploy`. The last
+command publishes the existing bundle. `make image` builds an alternative
+standalone container; Workers does not run that image.
+
+## Backend — Nhost
+
+The Nhost GitHub integration applies `nhost/` configuration, migrations and
+Hasura metadata. Check project deployment logs and metadata consistency. It
+does **not** copy local rows, role assignments, secrets or Storage objects.
+Manage production secrets in Nhost. Local commands don't require project
+linking. Do not link or restore a hosted project as part of local development.
+
+## Verify and roll back
+
+Check the GitHub run and Nhost logs, then visit both HTTPS domains. Confirm
+`/api/nhost` points to the intended project, `/startups` loads, and a published
+profile resolves with images. Test sign-in and the editor on a designated account.
+
+If only the web deployment regresses, restore the last working Worker version
+in Cloudflare and follow up with a revert PR. This does not roll back Postgres.
+For backend changes, inspect affected data and take a backup before applying
+an approved corrective migration. A code revert won't remove imported files,
+restore revoked roles or reverse ownership transfers.
