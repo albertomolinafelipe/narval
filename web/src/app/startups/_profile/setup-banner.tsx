@@ -44,7 +44,8 @@ export function SetupBanner() {
           <p className="text-xl font-bold tracking-tight text-text">Hello 👋</p>
           <p className="max-w-2xl text-sm leading-relaxed text-text-muted">
             Your profile is still a draft, it won&apos;t appear in public
-            listings until you publish it.
+            listings until you publish it. Uploaded photos are public
+            immediately.
             <br />
             Want ideas first? Take a look at{" "}
             <Link

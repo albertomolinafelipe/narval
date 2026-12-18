@@ -1,0 +1,8 @@
+function:
+  name: transfer_startup
+  schema: public
+configuration:
+  custom_root_fields: {}
+  session_argument: hasura_session
+permissions:
+  - role: narval_admin

@@ -21,6 +21,18 @@ insert_permissions:
       columns:
         - name
 select_permissions:
+  - role: narval_admin
+    permission:
+      columns:
+        - id
+        - name
+        - instagram
+        - instagram_verified
+        - claimed
+        - owner_id
+      filter:
+        profile_setup:
+          _eq: true
   - role: public
     permission:
       columns:
@@ -125,6 +137,16 @@ select_permissions:
             owner_id:
               _eq: X-Hasura-User-Id
 update_permissions:
+  - role: narval_admin
+    permission:
+      columns:
+        - instagram_verified
+      filter:
+        instagram:
+          _neq: ""
+        profile_setup:
+          _eq: true
+      check: null
   - role: user
     permission:
       columns:

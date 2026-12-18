@@ -52,14 +52,6 @@ object_relationships:
   - name: bucket
     using:
       foreign_key_constraint_on: bucket_id
-array_relationships:
-  - name: profiles
-    using:
-      foreign_key_constraint_on:
-        column: file_id
-        table:
-          name: startup_assets
-          schema: public
 insert_permissions:
   - role: user
     permission:
@@ -108,26 +100,10 @@ select_permissions:
           _eq: profiles
         is_uploaded:
           _eq: true
-        profiles:
-          startup:
-            profile_setup:
-              _eq: true
   - role: user
     permission:
       columns: '*'
       filter:
-        _or:
-          - uploaded_by_user_id:
-              _eq: X-Hasura-User-Id
-          - profiles:
-              startup:
-                _or:
-                  - profile_setup:
-                      _eq: true
-                  - claimed:
-                      _eq: true
-                    owner_id:
-                      _eq: X-Hasura-User-Id
         bucket_id:
           _eq: profiles
         is_uploaded:

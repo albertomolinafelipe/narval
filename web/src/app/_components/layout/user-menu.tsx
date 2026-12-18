@@ -134,7 +134,7 @@ export default function UserMenu() {
                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-text transition hover:bg-bg-subtle"
               >
                 <BadgeCheck className="h-4 w-4" />
-                Instagram verifications
+                Startup administration
               </Link>
             )}
             <Button variant="ghost" onClick={() => void signOut()}>

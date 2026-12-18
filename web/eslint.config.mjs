@@ -17,6 +17,7 @@ const eslintConfig = defineConfig([
     // Frozen legacy client; never hand-edit.
     "src/lib/api/gen/**",
     "src/lib/graphql/generated.ts",
+    "src/lib/graphql/admin-generated.ts",
   ]),
 ]);
 
