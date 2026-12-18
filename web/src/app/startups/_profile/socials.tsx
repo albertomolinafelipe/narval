@@ -5,7 +5,7 @@ import { Plus, Check, X, Pencil, Globe } from "lucide-react";
 import { InstagramGradientIcon } from "@/app/_components/shared/instagram-icon";
 import { SiAppstore, SiGoogleplay } from "react-icons/si";
 import type { Startup, StartupPatch } from "@/lib/startup/profile";
-import { parseProductLinks } from "@/lib/startup/product-links";
+import { parseProductLinks } from "@/lib/startup/structured";
 import { SOCIAL_PLATFORMS } from "@/lib/startup/links";
 import { normalizeToHandle } from "@/lib/startup/social-input";
 import PrefixInput from "@/app/_components/shared/prefix-input";

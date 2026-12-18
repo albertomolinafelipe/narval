@@ -15,7 +15,7 @@ import {
   SiGoogleplay,
 } from "react-icons/si";
 import type { Startup } from "@/lib/startup/profile";
-import { parseProductLinks } from "./product-links";
+import { parseProductLinks } from "./structured";
 
 export interface StartupLink {
   id: string;

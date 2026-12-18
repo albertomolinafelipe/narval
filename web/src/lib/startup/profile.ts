@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { structuredFields, productStatus } from "./structured";
 import { FUNDING_ROUNDS, INDUSTRIES, STAGES } from "../enums";
 import type {
   EditProfileMutationVariables,
@@ -57,7 +58,7 @@ const patch = editable
     about: z.string().max(5000),
     video_url: z.string().max(500),
     milestones: z.string().max(20000),
-    product_status: z.string().max(20),
+    product_status: productStatus.or(z.literal("")),
     features: z.string().max(4000),
     founders: z.string(),
   })
@@ -108,6 +109,10 @@ export function profilePatch(
   input: StartupPatch,
 ): EditProfileMutationVariables["patch"] {
   const { founders, gallery, ...fields } = patch.parse(input);
+  for (const key of ["features", "milestones", "product_links"] as const) {
+    const raw = fields[key];
+    if (raw) structuredFields[key].parse(JSON.parse(raw));
+  }
   return {
     ...fields,
     ...(founders !== undefined && {

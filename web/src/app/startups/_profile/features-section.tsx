@@ -7,32 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Section } from "./ui";
 import { useProfileEdit } from "./edit-context";
 
-interface Feature {
-  title: string;
-  description?: string;
-}
+import { parseFeatures, type Feature } from "@/lib/startup/structured";
 
 const MAX_FEATURES = 4;
 const MAX_TITLE = 30;
 const MAX_DESC = 70;
-
-/** Parse the stored JSON array; tolerate empty/legacy/garbage. */
-function parseFeatures(raw?: string): Feature[] {
-  if (!raw) return [];
-  try {
-    const data = JSON.parse(raw);
-    if (!Array.isArray(data)) return [];
-    return data
-      .map((f) => ({
-        title: typeof f?.title === "string" ? f.title : "",
-        description:
-          typeof f?.description === "string" ? f.description : undefined,
-      }))
-      .filter((f) => f.title || f.description);
-  } catch {
-    return [];
-  }
-}
 
 /** Normalize for save + dirty comparison: trim, drop empty-title rows. */
 function clean(items: Feature[]): Feature[] {

@@ -26,20 +26,12 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Section } from "./ui";
 import { useProfileEdit } from "./edit-context";
 
-type MilestoneCategory =
-  "launch" | "funding" | "product" | "team" | "growth" | "award";
-
-interface Milestone {
-  text: string;
-  link?: string;
-  category: MilestoneCategory;
-}
-
-interface MilestoneData {
-  items: Milestone[];
-  /** Count of leading milestones marked accomplished (0…items.length). */
-  achieved: number;
-}
+import {
+  parseMilestones,
+  type MilestoneCategory,
+  type Milestone,
+  type MilestoneData,
+} from "@/lib/startup/structured";
 
 const MAX_MILESTONES = 50;
 const MAX_TEXT = 100;
@@ -63,22 +55,6 @@ const CATEGORIES: { value: MilestoneCategory; label: string; Icon: Icon }[] = [
 
 function categoryIcon(category: MilestoneCategory): Icon {
   return CATEGORIES.find((c) => c.value === category)?.Icon ?? Trophy;
-}
-
-/** Parse the stored JSON blob; tolerate empty/legacy/garbage. */
-function parseMilestones(raw?: string): MilestoneData {
-  if (!raw) return { items: [], achieved: 0 };
-  try {
-    const data = JSON.parse(raw);
-    const items: Milestone[] = Array.isArray(data?.items) ? data.items : [];
-    const achieved = Math.max(
-      0,
-      Math.min(items.length, Number(data?.achieved) || 0),
-    );
-    return { items, achieved };
-  } catch {
-    return { items: [], achieved: 0 };
-  }
 }
 
 /** Normalize for save + dirty comparison: trim text, drop empties, clamp achieved. */

@@ -9,14 +9,7 @@ import { MetricsTab } from "./metrics-tab";
 import { ContributingTab, isContributingEmpty } from "./contributing-tab";
 import { EmptyState } from "./ui";
 
-function isProductEmpty(startup: Startup): boolean {
-  try {
-    const g = JSON.parse(startup.gallery ?? "[]");
-    return !Array.isArray(g) || g.length === 0;
-  } catch {
-    return true;
-  }
-}
+import { hasProductContent } from "@/lib/startup/structured";
 
 type TabId = "overview" | "product" | "metrics" | "contributing" | "updates";
 
@@ -34,7 +27,7 @@ const TABS: TabDef[] = [
     id: "product",
     label: "Product",
     hideWhenEmpty: true,
-    isEmpty: isProductEmpty,
+    isEmpty: (startup) => !hasProductContent(startup),
   },
   { id: "metrics", label: "Metrics" },
   {
