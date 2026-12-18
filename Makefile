@@ -33,3 +33,5 @@ generate:
 	cd web && node scripts/introspect.mjs && npm exec -- graphql-codegen --config codegen.ts
 typecheck:
 	cd web && npm exec -- tsc --noEmit
+test-local:
+	cd web && TEST_LOCAL_NHOST=1 npm test -- directory.integration
