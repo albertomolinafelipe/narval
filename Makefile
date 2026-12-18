@@ -1,5 +1,5 @@
 NHOST ?= nhost
-.PHONY: dev backend install test lint lint-check build image stop migrate recover-media import-local format generate typecheck test-local
+.PHONY: test-editor dev backend install test lint lint-check build image stop migrate recover-media import-local format generate typecheck test-local
 dev:
 	cd web && npm run dev
 backend:
@@ -35,3 +35,5 @@ typecheck:
 	cd web && npm exec -- tsc --noEmit
 test-local:
 	cd web && TEST_LOCAL_NHOST=1 npm test -- directory.integration
+test-editor:
+	cd web && node scripts/test-editor.mjs
