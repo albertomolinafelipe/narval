@@ -65,12 +65,10 @@ rows or storage files**. Importing data to a hosted project is a separate step.
 For CLI linking use `nix develop --command nhost link`; the older CLI 1.42.1
 queries the removed `workspaces` field.
 
-- On a Next.js host such as Vercel, use `web` as the root and Next.js defaults.
-- On a container host, run the standalone image on port 3000. `make image` builds
-  locally. A tag like `web-v0.1.0` runs checks and publishes
-  `ghcr.io/<owner>/<repo>-web:web-v0.1.0` without deploying it.
+Netlify deploys `web/` automatically when `main` changes. Build settings live in
+`netlify.toml`. No release tag is needed. For other Next.js hosts use `web/` as
+the project root, or build a standalone container locally with `make image`.
 
 Set `NHOST_GRAPHQL_URL`, `NHOST_STORAGE_URL` and `NHOST_AUTH_URL` to public
-service endpoints at runtime. Never pass an admin secret to the web app. Optional
-image build inputs are the `NEXT_PUBLIC_MAPBOX_TOKEN` GitHub secret and `UMAMI_URL`
-and `UMAMI_WEBSITE_ID` repository variables. For source builds use `web/.env.example`.
+service endpoints at runtime. Never pass an admin secret to the web app. See
+`web/.env.example` for optional public Mapbox and Umami build settings.
