@@ -33,3 +33,7 @@ __tests__/
 *.log
 npm-debug.log*
 .schema.graphql
+
+.open-next
+.wrangler
+.dev.vars*
