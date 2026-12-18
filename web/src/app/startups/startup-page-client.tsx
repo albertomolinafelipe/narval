@@ -18,7 +18,7 @@ import { BoostButton } from "@/app/_components/shared/boost-button";
 import { trackViewDetail, trackFavorite } from "@/lib/analytics";
 import { startupPath, startupEditPath } from "@/lib/startup-url";
 import { ProfileTabs } from "./_profile/profile-tabs";
-import { ProfileEditProvider } from "./_profile/edit-context";
+import { ProfileEditProvider, useProfileEdit } from "./_profile/edit-context";
 import { EditableText } from "./_profile/editable";
 import { EditableImage } from "./_profile/editable-image";
 import { SocialsColumn } from "./_profile/socials";
@@ -183,18 +183,7 @@ export default function StartupPageClient({
             {isOwner && (
               <div className="flex items-center gap-2 max-md:order-2 max-md:w-full max-md:justify-start">
                 {editable ? (
-                  <Button asChild variant="soft" size="sm">
-                    <Link
-                      href={
-                        startup.profile_setup
-                          ? startupPath(startup)
-                          : "/startups"
-                      }
-                    >
-                      <Eye size={16} />
-                      Done
-                    </Link>
-                  </Button>
+                  <DoneButton startup={startup} />
                 ) : (
                   <Button asChild variant="outline" size="sm">
                     <Link href={startupEditPath(startup)}>
@@ -267,5 +256,23 @@ export default function StartupPageClient({
         <ProfileTabs startup={startup} />
       </div>
     </ProfileEditProvider>
+  );
+}
+
+function DoneButton({ startup }: { startup: Startup }) {
+  const { isSaving } = useProfileEdit();
+  if (isSaving)
+    return (
+      <Button disabled variant="soft" size="sm">
+        Saving…
+      </Button>
+    );
+  return (
+    <Button asChild variant="soft" size="sm">
+      <Link href={startup.profile_setup ? startupPath(startup) : "/startups"}>
+        <Eye size={16} />
+        Done
+      </Link>
+    </Button>
   );
 }

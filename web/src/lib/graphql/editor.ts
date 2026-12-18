@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { refreshPublishedProfile } from "../api/use-startups-query";
 import { getNhost } from "../nhost";
 import { request } from "./request";
 import { parseProfile, profilePatch } from "../startup/profile";
@@ -33,7 +34,7 @@ function useSaveProfile<T>(
       const queryKey = ownerKey(profile.owner_id);
       await cache.cancelQueries({ queryKey });
       cache.setQueryData(queryKey, profile);
-      await cache.invalidateQueries({ queryKey: ["startups"] });
+      await refreshPublishedProfile(cache, profile.id, !!profile.profile_setup);
     },
   });
 }

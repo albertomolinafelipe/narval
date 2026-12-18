@@ -16,8 +16,9 @@ browsers obtain them from `/api/nhost`. A 503 there means a URL is missing.
 - **Editor:** `/startups/new` creates the signed-in user's private draft.
   `/startups/in/[id]/edit` uses `owned-profile.ts` and `editor.ts`. Keep the
   owner query keyed by user ID and check the returned owner before writing to
-  its cache. Never use a draft as initial data for a public query. Invalidate
-  public lists after publishing; don't copy private state into them.
+  its cache. After saving a published profile, fetch it anonymously and use
+  that result to refresh the public detail and directory. Never copy owner
+  data into public queries, even when the profile is published.
 - **Admin:** `user/context.tsx` follows session changes. The account menu and
   admin page check the allowed roles. `graphql/admin.ts` requests the scoped
   role per operation, not on the shared client. [Hasura enforces access](admin.md).
