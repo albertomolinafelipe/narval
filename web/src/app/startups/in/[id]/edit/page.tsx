@@ -1,31 +1,32 @@
-import { notFound } from "next/navigation";
+"use client";
+
+import { useParams } from "next/navigation";
 import AppHeader from "@/app/_components/layout/app-header";
 import StartupPageClient from "@/app/startups/startup-page-client";
-import { getStartupById } from "@/lib/api/startups";
-import ClaimBanner from "./claim-banner";
+import { useMyStartup, useUser } from "@/lib/user";
 
-interface Props {
-  params: Promise<{ id: string }>;
-}
-
-// Owner-only edit view. Always addressed by UUID (unlike the public page, we do
-// NOT redirect verified startups to their domain URL — editing is internal).
-// Ownership is enforced client-side for the UI and server-side on every write
-// (403 for non-owners), so a non-owner landing here just sees the read-only page.
-export default async function StartupEditPage({ params }: Props) {
-  const { id } = await params;
-
-  const startup = await getStartupById(id);
-
-  if (!startup) notFound();
-
+export default function StartupEditPage() {
+  const { id } = useParams<{ id: string }>();
+  const { loading, user } = useUser();
+  const { data, isLoading, isError } = useMyStartup();
+  const startup = data?.id === id && data.owner_id === user?.id ? data : null;
   return (
     <div className="flex h-screen flex-col bg-bg">
-      <AppHeader customTab={{ label: startup.name }} />
-
+      <AppHeader customTab={{ label: startup?.name ?? "Edit profile" }} />
       <main className="flex-1 overflow-y-auto overflow-x-hidden">
-        <ClaimBanner id={id} />
-        <StartupPageClient startup={startup} editable />
+        {startup ? (
+          <StartupPageClient key={id} startup={startup} editable />
+        ) : (
+          <p role="status" className="p-8 text-text-muted">
+            {loading || isLoading
+              ? "Loading profile…"
+              : !user
+                ? "Sign in to edit your profile."
+                : isError
+                  ? "Could not load your profile."
+                  : "This profile is not available to edit."}
+          </p>
+        )}
       </main>
     </div>
   );

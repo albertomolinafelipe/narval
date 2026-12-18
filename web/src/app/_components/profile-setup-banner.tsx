@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { startupEditPath } from "@/lib/startup-url";
 import { AlertCircle, X } from "lucide-react";
 import { useState } from "react";
 
@@ -16,9 +17,7 @@ export default function ProfileSetupBanner({
 
   if (dismissed) return null;
 
-  // Own-profile link uses the internal canonical route; if the startup is
-  // verified the server redirects to its /startups/<domain> URL.
-  const profilePath = `/startups/in/${profileId}`;
+  const profilePath = startupEditPath({ id: profileId });
 
   return (
     <div className="bg-warning/10 border-b border-warning px-6 py-2 flex items-center justify-between">

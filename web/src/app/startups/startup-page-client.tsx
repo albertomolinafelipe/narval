@@ -91,14 +91,21 @@ export default function StartupPageClient({
 
   // Track page view (only in full page mode)
   useEffect(() => {
-    if (!compact) {
+    if (!compact && !editable) {
       trackViewDetail("startup", startup.id.toString(), {
         name: startup.name,
         industry: startup.industry,
         stage: startup.stage,
       });
     }
-  }, [compact, startup.id, startup.name, startup.industry, startup.stage]);
+  }, [
+    compact,
+    editable,
+    startup.id,
+    startup.name,
+    startup.industry,
+    startup.stage,
+  ]);
 
   async function handleFavorite() {
     if (!requireAuth()) return;
@@ -430,39 +437,41 @@ export default function StartupPageClient({
               </div>
             )}
             {/* Primary actions — stay on the logo's row on mobile */}
-            <div className="flex items-center gap-2 max-md:order-1 max-md:ml-auto">
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={copied ? "Copied!" : "Share"}
-                title={copied ? "Copied!" : "Share"}
-                onClick={handleShare}
-              >
-                {copied ? <Check size={16} /> : <Share2 size={16} />}
-              </Button>
-              <Button
-                variant={startup.is_favorited ? "soft" : "ghost"}
-                size="icon"
-                aria-label={
-                  startup.is_favorited
-                    ? "Remove from favorites"
-                    : "Add to favorites"
-                }
-                title={
-                  startup.is_favorited
-                    ? "Remove from favorites"
-                    : "Add to favorites"
-                }
-                onClick={handleFavorite}
-                disabled={favoriteMutation.isPending}
-              >
-                <Star
-                  size={16}
-                  fill={startup.is_favorited ? "currentColor" : "none"}
-                />
-              </Button>
-              <BoostButton startup={startup} showCount={true} size="large" />
-            </div>
+            {!editable && (
+              <div className="flex items-center gap-2 max-md:order-1 max-md:ml-auto">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={copied ? "Copied!" : "Share"}
+                  title={copied ? "Copied!" : "Share"}
+                  onClick={handleShare}
+                >
+                  {copied ? <Check size={16} /> : <Share2 size={16} />}
+                </Button>
+                <Button
+                  variant={startup.is_favorited ? "soft" : "ghost"}
+                  size="icon"
+                  aria-label={
+                    startup.is_favorited
+                      ? "Remove from favorites"
+                      : "Add to favorites"
+                  }
+                  title={
+                    startup.is_favorited
+                      ? "Remove from favorites"
+                      : "Add to favorites"
+                  }
+                  onClick={handleFavorite}
+                  disabled={favoriteMutation.isPending}
+                >
+                  <Star
+                    size={16}
+                    fill={startup.is_favorited ? "currentColor" : "none"}
+                  />
+                </Button>
+                <BoostButton startup={startup} showCount={true} size="large" />
+              </div>
+            )}
           </div>
         </div>
 
