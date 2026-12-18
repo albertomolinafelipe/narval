@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getNhost } from "../nhost";
+import { request } from "./request";
 import { useUser } from "../user/use-user";
 import { trackBoost } from "../analytics";
 import {
@@ -18,7 +19,7 @@ export function useEngagement() {
     enabled: !!user,
     queryFn: async () => {
       const nhost = await getNhost();
-      const { body } = await nhost.graphql.request(MyEngagementDocument);
+      const { body } = await request(nhost, MyEngagementDocument, {});
       if (!body.data) throw new Error("Unable to load engagement");
       return body.data;
     },
@@ -42,8 +43,8 @@ export function useFavoriteMutation() {
       isFavorited: boolean;
     }) => {
       const nhost = await getNhost();
-      if (isFavorited) await nhost.graphql.request(UnfavoriteDocument, { id });
-      else await nhost.graphql.request(FavoriteDocument, { id });
+      if (isFavorited) await request(nhost, UnfavoriteDocument, { id });
+      else await request(nhost, FavoriteDocument, { id });
     },
     onSettled: () => client.invalidateQueries({ queryKey: key(user?.id) }),
   });
@@ -56,7 +57,7 @@ export function useBoostMutation() {
     retry: false,
     mutationFn: async (id: string) => {
       const nhost = await getNhost();
-      await nhost.graphql.request(BoostDocument, { id });
+      await request(nhost, BoostDocument, { id });
     },
     onSuccess: (_, id) => trackBoost(id),
     onSettled: () =>

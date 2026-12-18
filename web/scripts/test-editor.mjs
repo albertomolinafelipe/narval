@@ -1,3 +1,9 @@
+import { request } from "../src/lib/graphql/request.ts";
+import {
+  MyProfileDocument,
+  CreateProfileDocument,
+  EditProfileDocument,
+} from "../src/lib/graphql/generated.ts";
 import { createClient } from "@nhost/nhost-js";
 import { MemoryStorage } from "@nhost/nhost-js/session";
 import { readFileSync } from "node:fs";
@@ -29,14 +35,17 @@ async function account(label) {
   return client;
 }
 async function query(client, query, variables = {}) {
-  const { body } = await client.graphql.request({ query, variables });
+  const { body } =
+    typeof query === "string"
+      ? await client.graphql.request({ query, variables })
+      : await request(client, query, variables);
   if (body.errors) throw Error(body.errors[0].message);
   return body.data;
 }
 async function create(client, name) {
   const { insert_startups_one: profile } = await query(
     client,
-    `mutation Create($name:String!){insert_startups_one(object:{name:$name}){id claimed owner_id profile_setup}}`,
+    CreateProfileDocument,
     { name },
   );
   assert.equal(profile.owner_id, client.getUserSession().user.id);
@@ -58,7 +67,7 @@ async function upload(client) {
 async function edit(client, id, patch) {
   const { update_startups_by_pk: updated } = await query(
     client,
-    `mutation Edit($id:uuid!,$patch:startups_set_input!){update_startups_by_pk(pk_columns:{id:$id},_set:$patch){id tagline logo_url profile_setup}}`,
+    EditProfileDocument,
     { id, patch },
   );
   return updated;
@@ -67,6 +76,10 @@ async function check() {
   const owner = await account("owner");
   const other = await account("visitor");
   const id = await create(owner, run);
+  const mine = await query(owner, MyProfileDocument, {
+    owner: owner.getUserSession().user.id,
+  });
+  assert.equal(mine.startups[0].id, id);
   await assert.rejects(create(owner, run + "-duplicate"));
   const { startups } = await query(
     other,
@@ -84,8 +97,9 @@ async function check() {
     (await local("storage", "/files/" + image, undefined, false)).status,
     200,
   );
-  const preview = await owner.storage.getFilePresignedURL(image);
-  assert((await fetch(preview.body.url)).ok);
+  const preview = await owner.storage.getFile(image);
+  assert(preview.body instanceof Blob && preview.body.size > 0);
+  await assert.rejects(other.storage.getFile(image));
   await create(other, run + "-other");
   const otherImage = await upload(other);
   await assert.rejects(

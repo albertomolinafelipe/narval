@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { getNhost } from "../nhost";
+import { request } from "./request";
 import { parseProfile, profilePatch } from "../startup/profile";
 import type { UpdateStartupRequest } from "../api/gen";
 import { useUser } from "../user/use-user";
@@ -40,7 +41,7 @@ function useSaveProfile<T>(
 export function useCreateProfile() {
   return useSaveProfile(async (name: string) => {
     const nhost = await getNhost();
-    const { body } = await nhost.graphql.request(CreateProfileDocument, {
+    const { body } = await request(nhost, CreateProfileDocument, {
       name,
     });
     return body.data?.insert_startups_one;
@@ -49,7 +50,7 @@ export function useCreateProfile() {
 
 async function edit(id: string, patch: EditProfileMutationVariables["patch"]) {
   const nhost = await getNhost();
-  const { body } = await nhost.graphql.request(EditProfileDocument, {
+  const { body } = await request(nhost, EditProfileDocument, {
     id,
     patch,
   });
