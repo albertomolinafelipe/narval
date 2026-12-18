@@ -54,3 +54,9 @@ select_permissions:
       filter:
         id:
           _eq: profiles
+  - role: user
+    permission:
+      columns: '*'
+      filter:
+        id:
+          _eq: profiles
