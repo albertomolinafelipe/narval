@@ -1,9 +1,9 @@
 "use client";
 
-import { useStartupQuery } from "../api/use-startups-query";
+import { useOwnedProfile } from "../graphql/owned-profile";
 import { useUser } from "./use-user";
 
 export function useMyStartup() {
   const { user } = useUser();
-  return useStartupQuery(user?.profile_id ?? "");
+  return useOwnedProfile(user?.id);
 }

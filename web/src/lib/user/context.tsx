@@ -1,5 +1,6 @@
 "use client";
 
+import { useOwnedProfile } from "../graphql/owned-profile";
 import {
   createContext,
   useContext,
@@ -28,6 +29,7 @@ function profile(session: StoredSession | null): User | null {
 
 export function UserProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>();
+  const { data: owned } = useOwnedProfile(user?.id);
   useEffect(() => {
     let active = true;
     let unsubscribe: (() => void) | undefined;
@@ -51,7 +53,10 @@ export function UserProvider({ children }: { children: ReactNode }) {
   return (
     <UserContext.Provider
       value={{
-        user: user ?? null,
+        user:
+          user && owned
+            ? { ...user, account_type: "startup", profile_id: owned.id }
+            : (user ?? null),
         authenticated: !!user,
         loading: user === undefined,
       }}
