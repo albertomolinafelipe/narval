@@ -1,0 +1,31 @@
+table:
+  name: boosts
+  schema: public
+object_relationships:
+  - name: startup
+    using:
+      foreign_key_constraint_on: startup_id
+insert_permissions:
+  - role: user
+    permission:
+      check:
+        startup:
+          profile_setup:
+            _eq: true
+      set:
+        user_id: X-Hasura-User-Id
+      columns:
+        - startup_id
+select_permissions:
+  - role: user
+    permission:
+      columns:
+        - startup_id
+      filter:
+        expires_at:
+          _gt: now()
+        startup:
+          profile_setup:
+            _eq: true
+        user_id:
+          _eq: X-Hasura-User-Id

@@ -1,0 +1,16 @@
+table:
+  name: boost_counts
+  schema: public
+select_permissions:
+  - role: public
+    permission:
+      columns:
+        - startup_id
+        - total
+      filter: {}
+  - role: user
+    permission:
+      columns:
+        - startup_id
+        - total
+      filter: {}
