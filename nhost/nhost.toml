@@ -203,7 +203,7 @@ capacity = 1
 [provider]
 
 [storage]
-version = '0.15.1'
+version = '0.17.0'
 
 [observability]
 [observability.grafana]
