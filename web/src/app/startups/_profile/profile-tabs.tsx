@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import type { Startup } from "@/lib/api/gen";
+import { Activity, useState } from "react";
+import type { Startup } from "@/lib/startup/profile";
 import { useProfileEdit } from "./edit-context";
 import { OverviewTab } from "./overview-tab";
 import { ProductTab } from "./product-tab";
@@ -9,50 +9,48 @@ import { MetricsTab } from "./metrics-tab";
 import { ContributingTab, isContributingEmpty } from "./contributing-tab";
 import { EmptyState } from "./ui";
 
-function isProductEmpty(startup: Startup): boolean {
-  try {
-    const g = JSON.parse(startup.gallery ?? "[]");
-    return !Array.isArray(g) || g.length === 0;
-  } catch {
-    return true;
-  }
-}
+import { hasProductContent } from "@/lib/startup/structured";
 
 type TabId = "overview" | "product" | "metrics" | "contributing" | "updates";
 
 interface TabDef {
   id: TabId;
   label: string;
-  /** Hidden from visitors when isEmpty(startup) is true (owner always sees it). */
-  hideWhenEmpty?: boolean;
+  Panel: React.ComponentType<{ startup: Startup }>;
   isEmpty?: (startup: Startup) => boolean;
 }
 
 const TABS: TabDef[] = [
-  { id: "overview", label: "Overview" },
+  { id: "overview", label: "Overview", Panel: OverviewTab },
   {
     id: "product",
     label: "Product",
-    hideWhenEmpty: true,
-    isEmpty: isProductEmpty,
+    Panel: ProductTab,
+    isEmpty: (startup) => !hasProductContent(startup),
   },
-  { id: "metrics", label: "Metrics" },
+  { id: "metrics", label: "Metrics", Panel: MetricsTab },
   {
     id: "contributing",
     label: "Contributing",
-    hideWhenEmpty: true,
+    Panel: ContributingTab,
     isEmpty: isContributingEmpty,
   },
-  { id: "updates", label: "Updates" },
+  {
+    id: "updates",
+    label: "Updates",
+    Panel: () => <EmptyState title="Coming soon" hint="Roadmap and news." />,
+  },
 ];
 
 export function ProfileTabs({ startup }: { startup: Startup }) {
   const { isOwner } = useProfileEdit();
-  const [active, setActive] = useState<TabId>("overview");
+  const [selected, setActive] = useState<TabId>("overview");
 
-  const visibleTabs = TABS.filter(
-    (tab) => isOwner || !(tab.hideWhenEmpty && tab.isEmpty?.(startup)),
-  );
+  const visibleTabs = TABS.filter((tab) => isOwner || !tab.isEmpty?.(startup));
+
+  const active = visibleTabs.some((tab) => tab.id === selected)
+    ? selected
+    : "overview";
 
   return (
     <div className="flex flex-col">
@@ -66,6 +64,7 @@ export function ProfileTabs({ startup }: { startup: Startup }) {
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => setActive(tab.id)}
                 className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition sm:px-4 ${
                   isActive
@@ -81,14 +80,14 @@ export function ProfileTabs({ startup }: { startup: Startup }) {
         <div className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-bg to-transparent" />
       </div>
 
-      {/* Panel */}
-      <div className="py-6">
-        {active === "overview" && <OverviewTab startup={startup} />}
-        {active === "product" && <ProductTab startup={startup} />}
-        {active === "metrics" && <MetricsTab startup={startup} />}
-        {active === "contributing" && <ContributingTab startup={startup} />}
-        {active === "updates" && (
-          <EmptyState title="Coming soon" hint="Roadmap and news." />
+      {/* Keep the owner's unsaved inputs across tab switches, not across profiles. */}
+      <div className="py-6" key={startup.id}>
+        {visibleTabs.map(({ id, Panel }) =>
+          isOwner || active === id ? (
+            <Activity key={id} mode={active === id ? "visible" : "hidden"}>
+              <Panel startup={startup} />
+            </Activity>
+          ) : null,
         )}
       </div>
     </div>

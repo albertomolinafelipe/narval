@@ -3,11 +3,10 @@
 import { useRef, useState, useEffect } from "react";
 import { signOut } from "@/lib/nhost";
 import { useMyStartup, useUser } from "@/lib/user";
-import Link from "next/link";
 import { UserAvatar } from "./user-avatar";
-import { AlertCircle, BadgeCheck, User } from "lucide-react";
+import { AlertCircle, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ProfileLink } from "./profile-link";
+import { AccountLinks } from "./account-links";
 import { useAuthModal } from "../auth/auth-modal-context";
 
 export default function UserMenu() {
@@ -100,17 +99,8 @@ export default function UserMenu() {
           )}
 
           <div className="p-2">
-            <ProfileLink onClick={() => setOpen(false)} />
-            {user.is_admin && (
-              <Link
-                href="/admin/instagram-verifications"
-                onClick={() => setOpen(false)}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-text transition hover:bg-bg-subtle"
-              >
-                <BadgeCheck className="h-4 w-4" />
-                Startup administration
-              </Link>
-            )}
+            <AccountLinks onClick={() => setOpen(false)} />
+
             <Button variant="ghost" onClick={() => void signOut()}>
               Sign out
             </Button>

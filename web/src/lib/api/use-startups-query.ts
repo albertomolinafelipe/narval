@@ -1,9 +1,13 @@
 "use client";
 
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useQuery,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { useEngagement } from "../graphql/engagement";
 import { getStartupById, listPublicStartups } from "./startups";
-import type { Startup } from "./gen";
+import type { Startup } from "../startup/profile";
 export { useBoostMutation, useFavoriteMutation } from "../graphql/engagement";
 
 type SortOrder = "recent" | "trending";
@@ -40,10 +44,69 @@ function usePersonalize() {
   });
 }
 
-export const directoryQuery = queryOptions({
+export const directoryQuery = queryOptions<Startup[]>({
   queryKey: ["startups", "list"],
   queryFn: () => listPublicStartups(),
 });
+
+class ProfileNotFound extends Error {}
+
+function detailQuery(id: string) {
+  return queryOptions({
+    queryKey: detailKey(id),
+    queryFn: async (): Promise<Startup> => {
+      const startup = await getStartupById(id);
+      if (!startup) throw new ProfileNotFound("Startup not found");
+      return startup;
+    },
+  });
+}
+
+// The editor has a disabled detail observer, and the directory may be unmounted.
+// Invalidating active queries alone leaves both showing pre-edit data on return.
+export async function refreshPublishedProfile(
+  cache: QueryClient,
+  id: string,
+  published: boolean | "unknown",
+) {
+  const detail = detailQuery(id);
+  const list = directoryQuery.queryKey;
+  await Promise.all([
+    cache.cancelQueries({ queryKey: detail.queryKey }),
+    cache.cancelQueries({ queryKey: list }),
+  ]);
+  function removeProfile() {
+    cache.removeQueries({ queryKey: detail.queryKey });
+    cache.setQueryData(list, (rows) =>
+      rows?.some((row) => row.id === id)
+        ? rows.filter((row) => row.id !== id)
+        : undefined,
+    );
+  }
+  if (!published) return removeProfile();
+  try {
+    // Use the anonymous read, not the owner response: it resolves media URLs
+    // and guarantees no private data can enter either public cache.
+    const fresh = await cache.fetchQuery({ ...detail, staleTime: 0 });
+    cache.setQueryData(list, (rows) => {
+      if (!rows) return undefined;
+      return rows.some((row) => row.id === id)
+        ? rows.map((row) => (row.id === id ? fresh : row))
+        : [fresh, ...rows];
+    });
+  } catch (error) {
+    // Admin mutations do not return publication state. A private profile
+    // is absent from the anonymous read; keep unrelated directory rows.
+    if (published === "unknown" && error instanceof ProfileNotFound)
+      return removeProfile();
+    // The write already succeeded. Drop stale results and retry on navigation
+    // rather than reporting a failed save or reusing the old profile.
+    await Promise.all([
+      cache.resetQueries({ queryKey: detail.queryKey }),
+      cache.resetQueries({ queryKey: list }),
+    ]);
+  }
+}
 
 export function useStartupsQuery(
   options: {
@@ -73,12 +136,7 @@ export function useStartupQuery(
 ) {
   const personalize = usePersonalize();
   return useQuery({
-    queryKey: detailKey(id),
-    queryFn: async (): Promise<Startup> => {
-      const startup = await getStartupById(id);
-      if (!startup) throw new Error("Startup not found");
-      return startup;
-    },
+    ...detailQuery(id),
     enabled: enabled && !!id,
     placeholderData,
     select: personalize,

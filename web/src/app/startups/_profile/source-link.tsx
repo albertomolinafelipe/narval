@@ -3,7 +3,6 @@
 import { type ComponentType, createElement } from "react";
 import { GitBranch, Pencil, Check, X } from "lucide-react";
 import { SiGithub, SiGitlab, SiBitbucket, SiHuggingface } from "react-icons/si";
-import type { UpdateStartupRequest } from "@/lib/api/gen";
 import { useProfileEdit } from "./edit-context";
 import { useInlineEdit } from "./editable";
 
@@ -29,9 +28,7 @@ function providerIcon(url: string): Icon {
 /** A single editable source/repo link (GitHub, GitLab, Hugging Face, …). */
 export function EditableSource({ value }: { value: string }) {
   const { isOwner, save } = useProfileEdit();
-  const edit = useInlineEdit(value, (next) =>
-    save({ github: next.trim() } as UpdateStartupRequest),
-  );
+  const edit = useInlineEdit(value, (next) => save({ github: next.trim() }));
 
   if (!edit.editing) {
     const inner = (

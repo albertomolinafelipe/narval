@@ -7,7 +7,7 @@ import type { User, AccountType } from "./types";
  * useUser - Main hook for accessing user authentication and profile data
  *
  * This hook provides a consistent API for components regardless of the
- * underlying authentication provider (SuperTokens, NextAuth, etc.)
+ * underlying authentication provider
  *
  * @example
  * ```tsx

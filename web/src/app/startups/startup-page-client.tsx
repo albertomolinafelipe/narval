@@ -6,7 +6,7 @@ import { useUser } from "@/lib/user";
 import { useEffect, useState } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { Star, Share2, Check, BadgeCheck, Pencil, Eye } from "lucide-react";
-import type { Startup } from "@/lib/api/gen";
+import type { Startup } from "@/lib/startup/profile";
 import { useAuthGuard } from "@/lib/use-auth-guard";
 import {
   useStartupQuery,
@@ -15,10 +15,10 @@ import {
 import { Avatar } from "@/app/_components/shared/list-panel";
 import { Button } from "@/components/ui/button";
 import { BoostButton } from "@/app/_components/shared/boost-button";
-import { trackViewDetail, trackFavorite } from "@/lib/analytics";
+import { trackViewDetail } from "@/lib/analytics";
 import { startupPath, startupEditPath } from "@/lib/startup-url";
 import { ProfileTabs } from "./_profile/profile-tabs";
-import { ProfileEditProvider } from "./_profile/edit-context";
+import { ProfileEditProvider, useProfileEdit } from "./_profile/edit-context";
 import { EditableText } from "./_profile/editable";
 import { EditableImage } from "./_profile/editable-image";
 import { SocialsColumn } from "./_profile/socials";
@@ -75,21 +75,12 @@ export default function StartupPageClient({
     }
   }, [editable, startup.id, startup.name, startup.industry, startup.stage]);
 
-  async function handleFavorite() {
+  function handleFavorite() {
     if (!requireAuth()) return;
-
-    try {
-      const wasFavorited = startup.is_favorited ?? false;
-      await favoriteMutation.mutateAsync({
-        id: startup.id,
-        isFavorited: wasFavorited,
-      });
-      // Track the opposite state since we're toggling
-      trackFavorite(startup.id.toString(), !wasFavorited);
-    } catch (error) {
-      console.error("Failed to toggle favorite:", error);
-      // You could add toast notification here
-    }
+    favoriteMutation.mutate({
+      id: startup.id,
+      isFavorited: startup.is_favorited ?? false,
+    });
   }
 
   const banner = useProfileImage(startup.banner_image);
@@ -183,18 +174,7 @@ export default function StartupPageClient({
             {isOwner && (
               <div className="flex items-center gap-2 max-md:order-2 max-md:w-full max-md:justify-start">
                 {editable ? (
-                  <Button asChild variant="soft" size="sm">
-                    <Link
-                      href={
-                        startup.profile_setup
-                          ? startupPath(startup)
-                          : "/startups"
-                      }
-                    >
-                      <Eye size={16} />
-                      Done
-                    </Link>
-                  </Button>
+                  <DoneButton startup={startup} />
                 ) : (
                   <Button asChild variant="outline" size="sm">
                     <Link href={startupEditPath(startup)}>
@@ -267,5 +247,23 @@ export default function StartupPageClient({
         <ProfileTabs startup={startup} />
       </div>
     </ProfileEditProvider>
+  );
+}
+
+function DoneButton({ startup }: { startup: Startup }) {
+  const { isSaving } = useProfileEdit();
+  if (isSaving)
+    return (
+      <Button disabled variant="soft" size="sm">
+        Saving…
+      </Button>
+    );
+  return (
+    <Button asChild variant="soft" size="sm">
+      <Link href={startup.profile_setup ? startupPath(startup) : "/startups"}>
+        <Eye size={16} />
+        Done
+      </Link>
+    </Button>
   );
 }

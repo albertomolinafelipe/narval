@@ -32,6 +32,10 @@ standalone container; Workers does not run that image.
 The Nhost GitHub integration applies `nhost/` configuration, migrations and
 Hasura metadata. Check project deployment logs and metadata consistency. It
 does **not** copy local rows, role assignments, secrets or Storage objects.
+Custom Auth email templates in `nhost/emails/` require [Nhost Pro](https://nhost.io/pricing)
+or higher. `Email templates skipped (plan: false, dir exists: yes)` means the
+plan excludes custom branding, not that sign-in emails are disabled.
+
 Manage production secrets in Nhost. Local commands don't require project
 linking. Do not link or restore a hosted project as part of local development.
 

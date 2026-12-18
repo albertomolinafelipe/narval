@@ -8,27 +8,16 @@ import ImageCropperModal from "@/app/_components/shared/image-cropper-modal";
 import { uploadProfileImage } from "@/lib/graphql/editor";
 import { useProfileImage } from "@/lib/startup/use-profile-image";
 import { toast } from "sonner";
-import type { Startup } from "@/lib/api/gen";
+import type { Startup } from "@/lib/startup/profile";
 import { Section } from "./ui";
 import { EditableImage } from "./editable-image";
 import { useProfileEdit } from "./edit-context";
 
+import { parseGallery } from "@/lib/startup/structured";
+
 const MAX_SCREENSHOTS = 4;
 /** Vertical, app-store style. Matches the 9:16 crop the cropper enforces. */
 const ASPECT = 9 / 16;
-
-/** Parse the gallery JSON array, tolerating empty / malformed values. */
-function parseGallery(raw?: string | null): string[] {
-  if (!raw) return [];
-  try {
-    const value = JSON.parse(raw);
-    return Array.isArray(value)
-      ? value.filter((u): u is string => typeof u === "string")
-      : [];
-  } catch {
-    return [];
-  }
-}
 
 /** A single 9:16 screenshot frame — fills its grid cell. */
 function Frame({ url }: { url: string }) {

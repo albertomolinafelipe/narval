@@ -1,7 +1,7 @@
 "use client";
 
 import { Mail } from "lucide-react";
-import type { Startup } from "@/lib/api/gen";
+import type { Startup } from "@/lib/startup/profile";
 import { Section, SocialLink } from "./ui";
 import { EditableMarkdown, MarkdownHelp } from "./markdown";
 import { FoundersSection } from "./founders-section";

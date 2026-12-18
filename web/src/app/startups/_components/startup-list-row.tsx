@@ -1,10 +1,10 @@
 import { Globe, BadgeCheck } from "lucide-react";
 import { SiAppstore, SiGoogleplay } from "react-icons/si";
-import type { Startup } from "@/lib/api/gen";
+import type { Startup } from "@/lib/startup/profile";
 import { Avatar } from "@/app/_components/shared/list-panel";
 import { InstagramGradientIcon } from "@/app/_components/shared/instagram-icon";
 import { BoostCounter } from "@/app/_components/shared/boost-counter";
-import { parseProductLinks } from "@/lib/startup/product-links";
+import { parseProductLinks } from "@/lib/startup/structured";
 
 interface Props {
   startup: Startup;

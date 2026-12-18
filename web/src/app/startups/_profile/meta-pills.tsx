@@ -1,5 +1,5 @@
 import { MdLocationOn, MdGroups, MdCalendarMonth } from "react-icons/md";
-import type { Startup } from "@/lib/api/gen";
+import type { Startup } from "@/lib/startup/profile";
 import { Pill } from "@/app/_components/shared/list-panel";
 import { STAGES, INDUSTRIES } from "@/lib/enums";
 import { EditableSelect, EditableNumber, EditableLocation } from "./editable";

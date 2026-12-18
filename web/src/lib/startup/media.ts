@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseGallery } from "./structured";
 
 export function mediaResolver(endpoint?: string) {
   function mediaUrl(reference: string) {
@@ -9,9 +10,7 @@ export function mediaResolver(endpoint?: string) {
   }
   function galleryUrls(gallery: string) {
     if (!gallery) return gallery;
-    return JSON.stringify(
-      z.array(z.string()).parse(JSON.parse(gallery)).map(mediaUrl),
-    );
+    return JSON.stringify(parseGallery(gallery).map(mediaUrl));
   }
   return { mediaUrl, galleryUrls };
 }

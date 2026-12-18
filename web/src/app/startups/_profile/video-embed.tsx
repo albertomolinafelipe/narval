@@ -2,7 +2,6 @@
 
 import { Check, Pencil, Trash2, X } from "lucide-react";
 import { SiYoutube } from "react-icons/si";
-import type { UpdateStartupRequest } from "@/lib/api/gen";
 import { useProfileEdit } from "./edit-context";
 import { useInlineEdit } from "./editable";
 
@@ -38,9 +37,7 @@ function Embed({ id }: { id: string }) {
 /** Owner-editable YouTube embed for the Overview tab. */
 export function EditableVideo({ value }: { value: string }) {
   const { isOwner, save } = useProfileEdit();
-  const edit = useInlineEdit(value, (next) =>
-    save({ video_url: next.trim() } as UpdateStartupRequest),
-  );
+  const edit = useInlineEdit(value, (next) => save({ video_url: next.trim() }));
 
   const id = youtubeId(value);
 

@@ -1,5 +1,5 @@
 import { Mail } from "lucide-react";
-import type { Startup } from "@/lib/api/gen";
+import type { Startup } from "@/lib/startup/profile";
 import { Pill } from "@/app/_components/shared/list-panel";
 import { Section, SocialLink, EmptyState } from "./ui";
 

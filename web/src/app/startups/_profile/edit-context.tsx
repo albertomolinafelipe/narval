@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { toast } from "sonner";
-import type { UpdateStartupRequest } from "@/lib/api/gen";
+import type { StartupPatch } from "@/lib/startup/profile";
 import {
   useUpdateStartupMutation,
   useStartupImageMutation,
@@ -14,7 +14,7 @@ interface ProfileEditValue {
   isOwner: boolean;
   isSaving: boolean;
   /** Persist a partial update. Callers pass only the field(s) they changed. */
-  save: (patch: UpdateStartupRequest) => Promise<void>;
+  save: (patch: StartupPatch) => Promise<void>;
   /** Upload (or replace) the logo/banner with a cropped blob. */
   uploadImage: (kind: StartupImageKind, blob: Blob) => Promise<void>;
   /** Remove the logo/banner. */

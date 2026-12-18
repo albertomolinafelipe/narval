@@ -24,3 +24,15 @@ it("rejects temporary URLs and oversized galleries", () => {
     profilePatch({ gallery: JSON.stringify(Array(5).fill(image)) }),
   ).toThrow();
 });
+
+it("validates edit bounds and rejects server-managed fields", () => {
+  expect(() => profilePatch({ name: "x" })).toThrow();
+  expect(() => profilePatch({ tagline: "x".repeat(161) })).toThrow();
+  for (const key of ["verified", "claimed", "instagram_verified", "logo_url"]) {
+    expect(() => profilePatch({ name: "Example", [key]: true })).toThrow();
+  }
+  expect(profilePatch({ stage: "seed", is_hiring: false })).toEqual({
+    stage: "seed",
+    is_hiring: false,
+  });
+});

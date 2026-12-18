@@ -63,3 +63,16 @@ it("keeps mobile previews inline", () => {
   ).toBeInTheDocument();
   expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
 });
+
+it("clears the desktop preview when search hides the selected startup", () => {
+  vi.mocked(useMediaQuery).mockReturnValue(false);
+  render(<StartupsClient />);
+  fireEvent.click(screen.getByRole("button", { name: /First/ }));
+  fireEvent.change(screen.getByRole("searchbox"), {
+    target: { value: "Second" },
+  });
+  expect(
+    screen.queryByRole("link", { name: /View profile for First/ }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Second/ })).toBeInTheDocument();
+});

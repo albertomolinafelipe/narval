@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useState, type ComponentType } from "react";
+import { type ComponentType } from "react";
 import {
   Banknote,
   Check,
   Link2,
-  Loader2,
   Package,
   Plus,
   Rocket,
@@ -14,8 +13,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import type { Startup } from "@/lib/api/gen";
-import { Button } from "@/components/ui/button";
+import type { Startup } from "@/lib/startup/profile";
 import {
   Select,
   SelectContent,
@@ -24,22 +22,14 @@ import {
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Section } from "./ui";
-import { useProfileEdit } from "./edit-context";
+import { useSectionDraft, DraftActions } from "./section-draft";
 
-type MilestoneCategory =
-  "launch" | "funding" | "product" | "team" | "growth" | "award";
-
-interface Milestone {
-  text: string;
-  link?: string;
-  category: MilestoneCategory;
-}
-
-interface MilestoneData {
-  items: Milestone[];
-  /** Count of leading milestones marked accomplished (0…items.length). */
-  achieved: number;
-}
+import {
+  parseMilestones,
+  type MilestoneCategory,
+  type Milestone,
+  type MilestoneData,
+} from "@/lib/startup/structured";
 
 const MAX_MILESTONES = 50;
 const MAX_TEXT = 100;
@@ -65,22 +55,6 @@ function categoryIcon(category: MilestoneCategory): Icon {
   return CATEGORIES.find((c) => c.value === category)?.Icon ?? Trophy;
 }
 
-/** Parse the stored JSON blob; tolerate empty/legacy/garbage. */
-function parseMilestones(raw?: string): MilestoneData {
-  if (!raw) return { items: [], achieved: 0 };
-  try {
-    const data = JSON.parse(raw);
-    const items: Milestone[] = Array.isArray(data?.items) ? data.items : [];
-    const achieved = Math.max(
-      0,
-      Math.min(items.length, Number(data?.achieved) || 0),
-    );
-    return { items, achieved };
-  } catch {
-    return { items: [], achieved: 0 };
-  }
-}
-
 /** Normalize for save + dirty comparison: trim text, drop empties, clamp achieved. */
 function clean(data: MilestoneData): MilestoneData {
   const items = data.items
@@ -100,21 +74,15 @@ const inputClass =
   "w-full rounded-lg border border-border bg-bg px-2 py-1 text-sm text-text outline-none focus:border-brand";
 
 export function MilestonesSection({ startup }: { startup: Startup }) {
-  const { isOwner, save } = useProfileEdit();
-  const savedJson = JSON.stringify(parseMilestones(startup.milestones));
-
-  const [draft, setDraft] = useState<MilestoneData>(() =>
-    JSON.parse(savedJson),
+  const data = parseMilestones(startup.milestones);
+  const { isOwner, draft, setDraft, actions } = useSectionDraft(
+    "milestones",
+    data,
+    clean,
   );
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    setDraft(JSON.parse(savedJson));
-  }, [savedJson]);
 
   // Viewer: read-only timeline.
   if (!isOwner) {
-    const data: MilestoneData = JSON.parse(savedJson);
     if (data.items.length === 0) return null;
     return (
       <Section title="Milestones">
@@ -124,8 +92,6 @@ export function MilestonesSection({ startup }: { startup: Startup }) {
   }
 
   // Owner: inline draft editor.
-  const cleaned = clean(draft);
-  const dirty = JSON.stringify(cleaned) !== savedJson;
   const atLimit = draft.items.length >= MAX_MILESTONES;
 
   const setItem = (i: number, patch: Partial<Milestone>) =>
@@ -149,18 +115,6 @@ export function MilestonesSection({ startup }: { startup: Startup }) {
   // Click a row's marker → move the "accomplished up to here" frontier.
   const toggleAchieved = (i: number) =>
     setDraft((d) => ({ ...d, achieved: d.achieved === i + 1 ? i : i + 1 }));
-
-  const onSave = async () => {
-    setSaving(true);
-    try {
-      await save({ milestones: JSON.stringify(cleaned) });
-    } catch {
-      // context toasts error; keep draft for retry
-    } finally {
-      setSaving(false);
-    }
-  };
-  const onCancel = () => setDraft(JSON.parse(savedJson));
 
   return (
     <Section title="Milestones">
@@ -283,22 +237,7 @@ export function MilestonesSection({ startup }: { startup: Startup }) {
         )}
       </div>
 
-      {dirty && (
-        <div className="mt-4 flex items-center justify-end gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onCancel}
-            disabled={saving}
-          >
-            Cancel
-          </Button>
-          <Button size="sm" onClick={onSave} disabled={saving}>
-            {saving && <Loader2 size={14} className="animate-spin" />}
-            Save
-          </Button>
-        </div>
-      )}
+      <DraftActions {...actions} />
     </Section>
   );
 }
