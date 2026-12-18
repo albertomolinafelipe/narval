@@ -1,0 +1,12 @@
+- table: { schema: public, name: startups }
+  select_permissions:
+    - role: public
+      permission:
+        columns: [id, owner_id, name, profile_setup, claimed, verified, verified_domain,
+          instagram_verified, tagline, description, about, video_url, milestones,
+          website, logo_url, stage, industry, team_size, location, founded_year,
+          tech_stack, banner_image, product_links, gallery, product_status, features,
+          founders, linkedin, twitter, github, instagram, is_raising, current_round,
+          funding_ask, funding_use, is_hiring, open_roles, contributing_text,
+          contact_general, contact_funding, contact_talent, created_at, updated_at]
+        filter: { profile_setup: { _eq: true } }
