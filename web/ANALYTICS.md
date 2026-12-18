@@ -10,7 +10,7 @@ This project uses [Umami Analytics](https://umami.is/) for privacy-focused track
 
 ### User Sessions
 
-- **Email as identifier**: When a user logs in, their session is identified by their email address
+- **Nhost user ID**: Sessions use the account ID, not an email address.
 - This allows tracking user journeys across sessions while respecting privacy
 
 ### Authentication Events
@@ -29,15 +29,15 @@ This project uses [Umami Analytics](https://umami.is/) for privacy-focused track
 
 ### Session Identification
 
-Located in `apps/web/src/app/session-identifier.tsx`
+Located in `web/src/app/_lib/session-identifier.tsx`
 
-This component runs on every page load and identifies authenticated users with Umami using their email address. You'll see the user's email in the Umami sessions tab.
+This component runs on every page load and identifies authenticated users with Umami using the Nhost user ID.
 
 ### Tracking Functions
 
-All tracking utilities are in `apps/web/src/lib/analytics.ts`:
+All tracking utilities are in `web/src/lib/analytics.ts`:
 
-- `identifySession(email)` - Identify user sessions by email
+- `identifySession(userId)` - Identify sessions by account ID
 - `trackAuth(action, data)` - Track auth events
 - `trackViewDetail(entityType, id, data)` - Track entity page views
 - `trackEvent(name, data)` - Generic event tracking (for custom events)

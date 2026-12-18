@@ -38,9 +38,7 @@ export function trackEvent(
 }
 
 /**
- * Identify a user session with their email
- * This allows tracking individual user journeys across sessions
- * @param email - User's email address as unique identifier
+ * Identify sessions by account ID rather than disclosing email to analytics.
  */
 export function identifySession(userId: string) {
   if (typeof window !== "undefined" && window.umami) {
