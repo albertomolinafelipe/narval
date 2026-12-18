@@ -1,9 +1,9 @@
 # Narval
 
 `web/` is a standalone Next.js app. `nhost/` owns the Postgres schema, Hasura
-permissions, Storage and Auth configuration. Browsing, email OTP, favorites and
-seven-day boosts use Nhost. Imported startups are unowned: profile claims, owner
-editing, new media uploads and admin verification are not migrated yet.
+permissions, Storage and Auth configuration. Nhost handles browsing, email OTP,
+profile editing, uploads, favorites and seven-day boosts. Imported startups remain
+unowned. Claiming an existing profile and admin verification are not enabled.
 
 ## Run locally
 
@@ -17,6 +17,18 @@ shell after changing the flake. No cloud login or project link is needed locally
 3. Run `make install`, then `make dev`. Open http://localhost:3000/startups.
    Local OTP emails arrive at http://local.mailhog.local.nhost.run:1337.
 4. `make stop` stops the local backend. Nhost uses per-branch Docker volumes.
+
+### Create and edit a profile
+
+Sign in, then choose **Create startup profile** from the account menu or visit
+http://localhost:3000/startups/new. Each account can create one private draft.
+Edit fields and upload cropped JPEG images (up to 5 MiB). **Publish** makes the
+profile and linked images public. Removing the last reference makes an image
+private again; it does not delete the file from Storage.
+
+`make test-editor` uses two disposable local OTP accounts, the generated GraphQL
+operations and a test image. It checks draft visibility, publishing, file access
+and unauthorized changes, then removes the fixtures. It needs local Mailhog.
 
 ### Restore a local directory
 
