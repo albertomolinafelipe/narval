@@ -18,10 +18,6 @@
             nodejs_24
             nhost-cli
           ];
-
-          shellHook = ''
-            git config core.hooksPath .githooks
-          '';
         };
       });
 }
