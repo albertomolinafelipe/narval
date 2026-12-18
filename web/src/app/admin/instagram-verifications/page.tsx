@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { refreshPublishedProfile } from "@/lib/api/use-startups-query";
 import { getNhost } from "@/lib/nhost";
 import { useUser } from "@/lib/user";
 import { adminRequest } from "@/lib/graphql/admin";
@@ -45,14 +46,17 @@ function Actions({ startup, userId }: { startup: Startup; userId: string }) {
         if (result.update_startups?.affected_rows !== 1) throw Error();
       }
     },
-    onSuccess: () => toast.success(`${name} updated`),
+    onSuccess: async () => {
+      await refreshPublishedProfile(cache, id, "unknown");
+      toast.success(`${name} updated`);
+    },
     onError: () =>
       toast.error(
         "No change made. Check the current profile and recipient eligibility.",
       ),
     onSettled: async () => {
       await Promise.all(
-        ["admin-directory", "startups", "owned-profile"].map((key) =>
+        ["admin-directory", "owned-profile"].map((key) =>
           cache.invalidateQueries({ queryKey: [key] }),
         ),
       );

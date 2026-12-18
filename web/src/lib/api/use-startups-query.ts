@@ -49,12 +49,14 @@ export const directoryQuery = queryOptions<Startup[]>({
   queryFn: () => listPublicStartups(),
 });
 
+class ProfileNotFound extends Error {}
+
 function detailQuery(id: string) {
   return queryOptions({
     queryKey: detailKey(id),
     queryFn: async (): Promise<Startup> => {
       const startup = await getStartupById(id);
-      if (!startup) throw new Error("Startup not found");
+      if (!startup) throw new ProfileNotFound("Startup not found");
       return startup;
     },
   });
@@ -65,7 +67,7 @@ function detailQuery(id: string) {
 export async function refreshPublishedProfile(
   cache: QueryClient,
   id: string,
-  published: boolean,
+  published: boolean | "unknown",
 ) {
   const detail = detailQuery(id);
   const list = directoryQuery.queryKey;
@@ -73,15 +75,15 @@ export async function refreshPublishedProfile(
     cache.cancelQueries({ queryKey: detail.queryKey }),
     cache.cancelQueries({ queryKey: list }),
   ]);
-  if (!published) {
+  function removeProfile() {
     cache.removeQueries({ queryKey: detail.queryKey });
     cache.setQueryData(list, (rows) =>
       rows?.some((row) => row.id === id)
         ? rows.filter((row) => row.id !== id)
         : undefined,
     );
-    return;
   }
+  if (!published) return removeProfile();
   try {
     // Use the anonymous read, not the owner response: it resolves media URLs
     // and guarantees no private data can enter either public cache.
@@ -92,7 +94,11 @@ export async function refreshPublishedProfile(
         ? rows.map((row) => (row.id === id ? fresh : row))
         : [fresh, ...rows];
     });
-  } catch {
+  } catch (error) {
+    // Admin mutations do not return publication state. A private profile
+    // is absent from the anonymous read; keep unrelated directory rows.
+    if (published === "unknown" && error instanceof ProfileNotFound)
+      return removeProfile();
     // The write already succeeded. Drop stale results and retry on navigation
     // rather than reporting a failed save or reusing the old profile.
     await Promise.all([

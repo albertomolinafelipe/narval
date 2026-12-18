@@ -1,3 +1,4 @@
+import { refreshPublishedProfile } from "../api/use-startups-query";
 import {
   QueryClient,
   QueryClientProvider,
@@ -113,4 +114,29 @@ it("drops stale public data without failing a successful save if the read fails"
   expect(cache.getQueryData(ownerKey("owner"))).toMatchObject({
     tagline: "New",
   });
+});
+
+it("refreshes cached verification badges using only the anonymous result after admin changes", async () => {
+  const { cache, read } = editor();
+  read.mockResolvedValueOnce(
+    Response.json({
+      data: { startups: [{ ...original, instagram_verified: true }] },
+    }),
+  );
+  await refreshPublishedProfile(cache, id, "unknown");
+  expect(cache.getQueryData(detail)).toMatchObject({
+    instagram_verified: true,
+  });
+  expect(cache.getQueryData(list)).toMatchObject([
+    { instagram_verified: true },
+    { id: "other" },
+  ]);
+});
+
+it("removes a private admin target without clearing unrelated startups", async () => {
+  const { cache, read } = editor();
+  read.mockResolvedValueOnce(Response.json({ data: { startups: [] } }));
+  await refreshPublishedProfile(cache, id, "unknown");
+  expect(cache.getQueryData(detail)).toBeUndefined();
+  expect(cache.getQueryData(list)).toEqual([{ id: "other" }]);
 });

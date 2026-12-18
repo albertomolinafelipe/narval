@@ -59,37 +59,7 @@ export function foundedAtLeastConstraint(year: number): Constraint {
 }
 
 // --- Advanced-filter options ------------------------------------------------
-// The canonical option lists shown in the advanced-filter panel, mirroring the
-// server's `validIndustries` / `validStages` (handler.go). Kept here beside the
-// factories so the filter surface has a single source of truth.
-
-export const INDUSTRIES = [
-  "AI/ML",
-  "FinTech",
-  "HealthTech",
-  "Climate Tech",
-  "EdTech",
-  "SaaS",
-  "Marketplace",
-  "Developer Tools",
-  "Hardware",
-  "Consumer",
-  "Deep Tech",
-  "Logistics",
-  "Legal Tech",
-  "HR Tech",
-  "Other",
-] as const;
-
-export const STAGES = [
-  "idea",
-  "pre-seed",
-  "seed",
-  "series-a",
-  "series-b",
-  "growth",
-  "profitable",
-] as const;
+export { INDUSTRIES, STAGES } from "../enums";
 
 /** Human-readable labels for the stored stage slugs. */
 export const STAGE_LABELS: Record<string, string> = {
