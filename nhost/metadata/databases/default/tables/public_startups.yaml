@@ -108,5 +108,53 @@ select_permissions:
         - created_at
         - updated_at
       filter:
-        profile_setup:
-          _eq: true
+        _or:
+          - profile_setup: {_eq: true}
+          - owner_id: {_eq: X-Hasura-User-Id}
+            claimed: {_eq: true}
+insert_permissions:
+  - role: user
+    permission:
+      columns: [name]
+      check: {}
+      set:
+        owner_id: X-Hasura-User-Id
+        claimed: 'true'
+update_permissions:
+  - role: user
+    permission:
+      filter:
+        owner_id: {_eq: X-Hasura-User-Id}
+        claimed: {_eq: true}
+      columns:
+        - name
+        - tagline
+        - description
+        - about
+        - video_url
+        - milestones
+        - website
+        - stage
+        - industry
+        - team_size
+        - location
+        - founded_year
+        - tech_stack
+        - product_links
+        - product_status
+        - features
+        - linkedin
+        - twitter
+        - github
+        - instagram
+        - is_raising
+        - current_round
+        - funding_ask
+        - funding_use
+        - is_hiring
+        - open_roles
+        - contributing_text
+        - contact_general
+        - contact_funding
+        - contact_talent
+        - profile_setup
