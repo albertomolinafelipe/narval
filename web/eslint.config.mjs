@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Frozen legacy client; never hand-edit.
     "src/lib/api/gen/**",
+    "src/lib/graphql/generated.ts",
   ]),
 ]);
 

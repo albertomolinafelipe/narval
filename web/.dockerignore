@@ -32,3 +32,4 @@ __tests__/
 .DS_Store
 *.log
 npm-debug.log*
+.schema.graphql

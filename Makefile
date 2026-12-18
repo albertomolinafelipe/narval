@@ -29,3 +29,5 @@ import-local:
 	node scripts/import-local.mjs "$(BACKUP)"/pg_dumpall-*.sql.gz "$(BACKUP)/recovered-media"
 format:
 	cd web && npm exec -- prettier --write $(FILES)
+generate:
+	cd web && node scripts/introspect.mjs && npm exec -- graphql-codegen --config codegen.ts

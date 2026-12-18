@@ -1,0 +1,23 @@
+query MyEngagement {
+  favorites {
+    startup_id
+  }
+  boosts {
+    startup_id
+  }
+}
+mutation Favorite($id: uuid!) {
+  insert_favorites_one(object: { startup_id: $id }) {
+    startup_id
+  }
+}
+mutation Unfavorite($id: uuid!) {
+  delete_favorites(where: { startup_id: { _eq: $id } }) {
+    affected_rows
+  }
+}
+mutation Boost($id: uuid!) {
+  insert_boosts_one(object: { startup_id: $id }) {
+    startup_id
+  }
+}
