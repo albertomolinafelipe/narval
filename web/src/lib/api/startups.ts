@@ -1,45 +1,33 @@
 import { z } from "zod";
-import { zStartup } from "./gen/zod.gen";
 import { mediaResolver } from "../startup/media";
+import { parseProfile } from "../startup/profile";
 import { serviceUrls } from "../nhost-config";
-
 import {
   DirectoryDocument,
   type DirectoryQueryVariables,
 } from "../graphql/generated";
 import { publicQuery } from "../graphql/public";
 
-function directorySchema(storageUrl?: string) {
-  const { mediaUrl, galleryUrls } = mediaResolver(storageUrl);
-  return zStartup.extend({
-    owner_id: z.string().default(""),
-    logo_url: z.string().transform(mediaUrl).optional(),
-    banner_image: z.string().transform(mediaUrl).optional(),
-    gallery: z.string().transform(galleryUrls).optional(),
-    founders: zStartup.shape.founders.transform((founders) =>
-      founders?.map((founder) => ({
-        ...founder,
-        photo_url: founder.photo_url && mediaUrl(founder.photo_url),
-      })),
-    ),
-    created_at: z.iso.datetime({ offset: true }),
-    updated_at: z.iso.datetime({ offset: true }).optional(),
-  });
-}
-
 export async function listPublicStartups(
   filter: DirectoryQueryVariables["filter"] = {},
 ) {
-  const row = directorySchema((await serviceUrls()).storageUrl);
-  const { startups } = await publicQuery(DirectoryDocument, { filter });
-  return startups.map(({ boost_count, ...record }) =>
-    row.parse({
-      ...Object.fromEntries(
-        Object.entries(record).filter(([, value]) => value !== null),
-      ),
-      boost_count: boost_count?.total ?? 0,
-    }),
+  const { mediaUrl, galleryUrls } = mediaResolver(
+    (await serviceUrls()).storageUrl,
   );
+  const { startups } = await publicQuery(DirectoryDocument, { filter });
+  return startups.map((record) => {
+    const startup = parseProfile(record);
+    return {
+      ...startup,
+      logo_url: startup.logo_url && mediaUrl(startup.logo_url),
+      banner_image: startup.banner_image && mediaUrl(startup.banner_image),
+      gallery: startup.gallery && galleryUrls(startup.gallery),
+      founders: startup.founders?.map((founder) => ({
+        ...founder,
+        photo_url: founder.photo_url && mediaUrl(founder.photo_url),
+      })),
+    };
+  });
 }
 
 export async function getStartupById(id: string) {
