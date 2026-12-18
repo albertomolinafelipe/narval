@@ -65,6 +65,8 @@ select_permissions:
     permission:
       columns:
         - id
+        - uploaded_by_user_id
+        - metadata
         - name
         - size
         - mime_type

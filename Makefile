@@ -25,3 +25,7 @@ migrate: stop
 BACKUP ?= $(firstword $(wildcard narval-do-backup-*))
 recover-media:
 	bash scripts/recover-media.sh "$(BACKUP)"/minio-*.tar.gz "$(BACKUP)/recovered-media"
+import-local:
+	node scripts/import-local.mjs "$(BACKUP)"/pg_dumpall-*.sql.gz "$(BACKUP)/recovered-media"
+format:
+	cd web && npm exec -- prettier --write $(FILES)

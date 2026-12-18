@@ -47,3 +47,10 @@ array_relationships:
         table:
           name: files
           schema: storage
+select_permissions:
+  - role: public
+    permission:
+      columns: '*'
+      filter:
+        id:
+          _eq: profiles
