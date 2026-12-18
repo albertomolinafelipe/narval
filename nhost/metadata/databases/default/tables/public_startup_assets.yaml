@@ -1,0 +1,7 @@
+table:
+  name: startup_assets
+  schema: public
+object_relationships:
+  - name: startup
+    using:
+      foreign_key_constraint_on: startup_id

@@ -52,3 +52,33 @@ object_relationships:
   - name: bucket
     using:
       foreign_key_constraint_on: bucket_id
+array_relationships:
+  - name: profiles
+    using:
+      foreign_key_constraint_on:
+        column: file_id
+        table:
+          name: startup_assets
+          schema: public
+select_permissions:
+  - role: public
+    permission:
+      columns:
+        - id
+        - name
+        - size
+        - mime_type
+        - bucket_id
+        - is_uploaded
+        - etag
+        - created_at
+        - updated_at
+      filter:
+        bucket_id:
+          _eq: profiles
+        is_uploaded:
+          _eq: true
+        profiles:
+          startup:
+            profile_setup:
+              _eq: true
