@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getNhost } from "../nhost";
 import { request } from "./request";
 import { useUser } from "../user/use-user";
-import { trackBoost } from "../analytics";
+import { toast } from "sonner";
+import { trackBoost, trackFavorite } from "../analytics";
 import {
   BoostDocument,
   FavoriteDocument,
@@ -46,6 +47,10 @@ export function useFavoriteMutation() {
       if (isFavorited) await request(nhost, UnfavoriteDocument, { id });
       else await request(nhost, FavoriteDocument, { id });
     },
+    onSuccess: (_, { id, isFavorited }) => trackFavorite(id, !isFavorited),
+    onError: () => {
+      toast.error("Could not update favorites. Please try again.");
+    },
     onSettled: () => client.invalidateQueries({ queryKey: key(user?.id) }),
   });
 }
@@ -60,6 +65,9 @@ export function useBoostMutation() {
       await request(nhost, BoostDocument, { id });
     },
     onSuccess: (_, id) => trackBoost(id),
+    onError: () => {
+      toast.error("Could not boost this startup. Please try again.");
+    },
     onSettled: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: key(user?.id) }),

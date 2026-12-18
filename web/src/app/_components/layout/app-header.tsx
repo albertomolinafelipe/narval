@@ -12,7 +12,7 @@ import { useUser } from "@/lib/user";
 import { useAuthModal } from "@/app/_components/auth/auth-modal-context";
 import ThemeToggle from "@/app/_components/layout/theme-toggle";
 import UserMenu from "@/app/_components/layout/user-menu";
-import { ProfileLink } from "./profile-link";
+import { AccountLinks } from "./account-links";
 import { startupEditPath } from "@/lib/startup-url";
 import NarvalLogo from "@/app/_components/layout/narval-logo";
 
@@ -47,7 +47,6 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
     onFocus: warmDirectory,
     onPointerDown: warmDirectory,
   };
-  const isHome = pathname === "/";
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, authenticated, loading } = useUser();
   const { openModal } = useAuthModal();
@@ -173,17 +172,15 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
         <div className="max-md:hidden">
           <UserMenu />
         </div>
-        {!isHome && (
-          <button
-            type="button"
-            onClick={() => setMobileOpen((v) => !v)}
-            aria-label={mobileOpen ? "Close menu" : "Open menu"}
-            aria-expanded={mobileOpen}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-text-muted transition hover:bg-bg-subtle hover:text-text md:hidden"
-          >
-            {mobileOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => setMobileOpen((v) => !v)}
+          aria-label={mobileOpen ? "Close menu" : "Open menu"}
+          aria-expanded={mobileOpen}
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-text-muted transition hover:bg-bg-subtle hover:text-text md:hidden"
+        >
+          {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+        </button>
       </div>
 
       {/* Mobile expanded menu */}
@@ -228,7 +225,7 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
             {!loading &&
               (authenticated && user ? (
                 <>
-                  <ProfileLink onClick={() => setMobileOpen(false)} />
+                  <AccountLinks onClick={() => setMobileOpen(false)} />
                   <div className="flex items-center gap-1">
                     <Link
                       href={profilePath}

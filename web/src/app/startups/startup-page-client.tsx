@@ -15,7 +15,7 @@ import {
 import { Avatar } from "@/app/_components/shared/list-panel";
 import { Button } from "@/components/ui/button";
 import { BoostButton } from "@/app/_components/shared/boost-button";
-import { trackViewDetail, trackFavorite } from "@/lib/analytics";
+import { trackViewDetail } from "@/lib/analytics";
 import { startupPath, startupEditPath } from "@/lib/startup-url";
 import { ProfileTabs } from "./_profile/profile-tabs";
 import { ProfileEditProvider, useProfileEdit } from "./_profile/edit-context";
@@ -75,21 +75,12 @@ export default function StartupPageClient({
     }
   }, [editable, startup.id, startup.name, startup.industry, startup.stage]);
 
-  async function handleFavorite() {
+  function handleFavorite() {
     if (!requireAuth()) return;
-
-    try {
-      const wasFavorited = startup.is_favorited ?? false;
-      await favoriteMutation.mutateAsync({
-        id: startup.id,
-        isFavorited: wasFavorited,
-      });
-      // Track the opposite state since we're toggling
-      trackFavorite(startup.id.toString(), !wasFavorited);
-    } catch (error) {
-      console.error("Failed to toggle favorite:", error);
-      // You could add toast notification here
-    }
+    favoriteMutation.mutate({
+      id: startup.id,
+      isFavorited: startup.is_favorited ?? false,
+    });
   }
 
   const banner = useProfileImage(startup.banner_image);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuthGuard } from "@/lib/use-auth-guard";
 import { useBoostMutation } from "@/lib/api/use-startups-query";
 import type { Startup } from "@/lib/startup/profile";
@@ -8,7 +8,7 @@ import type { Startup } from "@/lib/startup/profile";
 /**
  * Shared boost behavior for the boost button / counter: auth guard, mutation,
  * pending state, and the 2s "boost-animate" trigger. Reads boosted/count from
- * the passed startup (kept fresh by the query cache via optimistic updates).
+ * the passed startup after the engagement queries refresh.
  */
 export function useBoostAction(
   startup: Pick<Startup, "id" | "has_boosted" | "boost_count">,
@@ -20,18 +20,15 @@ export function useBoostAction(
   const boosted = startup.has_boosted ?? false;
   const count = startup.boost_count ?? 0;
 
-  async function boost() {
-    if (boosted || boostMutation.isPending) return;
-    if (!requireAuth()) return;
+  useEffect(() => {
+    if (!isAnimating) return;
+    const timer = setTimeout(() => setIsAnimating(false), 2000);
+    return () => clearTimeout(timer);
+  }, [isAnimating]);
 
-    setIsAnimating(true);
-    setTimeout(() => setIsAnimating(false), 2000); // Match CSS duration
-
-    try {
-      await boostMutation.mutateAsync(startup.id);
-    } catch (error) {
-      console.error("Failed to boost:", error);
-    }
+  function boost() {
+    if (boosted || boostMutation.isPending || !requireAuth()) return;
+    boostMutation.mutate(startup.id, { onSuccess: () => setIsAnimating(true) });
   }
 
   return {
