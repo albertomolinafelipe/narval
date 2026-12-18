@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { zStartup } from "./gen/zod.gen";
-import { galleryUrls, mediaUrl } from "../startup/media";
+import { mediaResolver } from "../startup/media";
+import { serviceUrls } from "../nhost-config";
 
 import {
   DirectoryDocument,
@@ -8,24 +9,28 @@ import {
 } from "../graphql/generated";
 import { publicQuery } from "../graphql/public";
 
-const row = zStartup.extend({
-  owner_id: z.string().default(""),
-  logo_url: z.string().transform(mediaUrl).optional(),
-  banner_image: z.string().transform(mediaUrl).optional(),
-  gallery: z.string().transform(galleryUrls).optional(),
-  founders: zStartup.shape.founders.transform((founders) =>
-    founders?.map((founder) => ({
-      ...founder,
-      photo_url: founder.photo_url && mediaUrl(founder.photo_url),
-    })),
-  ),
-  created_at: z.iso.datetime({ offset: true }),
-  updated_at: z.iso.datetime({ offset: true }).optional(),
-});
+function directorySchema(storageUrl?: string) {
+  const { mediaUrl, galleryUrls } = mediaResolver(storageUrl);
+  return zStartup.extend({
+    owner_id: z.string().default(""),
+    logo_url: z.string().transform(mediaUrl).optional(),
+    banner_image: z.string().transform(mediaUrl).optional(),
+    gallery: z.string().transform(galleryUrls).optional(),
+    founders: zStartup.shape.founders.transform((founders) =>
+      founders?.map((founder) => ({
+        ...founder,
+        photo_url: founder.photo_url && mediaUrl(founder.photo_url),
+      })),
+    ),
+    created_at: z.iso.datetime({ offset: true }),
+    updated_at: z.iso.datetime({ offset: true }).optional(),
+  });
+}
 
 export async function listPublicStartups(
   filter: DirectoryQueryVariables["filter"] = {},
 ) {
+  const row = directorySchema((await serviceUrls()).storageUrl);
   const { startups } = await publicQuery(DirectoryDocument, { filter });
   return startups.map(({ boost_count, ...record }) =>
     row.parse({

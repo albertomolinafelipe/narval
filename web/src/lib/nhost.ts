@@ -1,17 +1,14 @@
 "use client";
 
 import { createClient, type NhostClient } from "@nhost/nhost-js";
+import { serviceUrls } from "./nhost-config";
 
 let client: Promise<NhostClient> | undefined;
 
 // Read public service URLs at runtime so one image works across environments.
 export function getNhost() {
-  return (client ??= fetch("/api/nhost")
-    .then(async (response) => {
-      if (!response.ok) throw new Error("Nhost configuration unavailable");
-      const { authUrl, graphqlUrl, storageUrl } = await response.json();
-      return createClient({ authUrl, graphqlUrl, storageUrl });
-    })
+  return (client ??= serviceUrls()
+    .then((options) => createClient(options))
     .catch((error) => {
       client = undefined;
       throw error;

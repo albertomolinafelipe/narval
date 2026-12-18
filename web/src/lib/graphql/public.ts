@@ -1,3 +1,4 @@
+import { serviceUrls } from "../nhost-config";
 import { print } from "graphql";
 import type { TypedDocumentNode } from "@graphql-typed-document-node/core";
 
@@ -5,8 +6,7 @@ export async function publicQuery<T, V>(
   document: TypedDocumentNode<T, V>,
   variables: V,
 ): Promise<T> {
-  const endpoint = process.env.NHOST_GRAPHQL_URL;
-  if (!endpoint) throw new Error("NHOST_GRAPHQL_URL is required");
+  const { graphqlUrl: endpoint } = await serviceUrls();
   const response = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
