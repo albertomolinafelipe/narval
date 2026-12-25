@@ -9,10 +9,17 @@ export default function StartupEditPage() {
   const { id } = useParams<{ id: string }>();
   const { loading, user } = useUser();
   const { data, isLoading, isError } = useMyStartup();
-  const startup = data?.id === id && data.owner_id === user?.id ? data : null;
+  const startup =
+    data?.id === id && data.claimed && data.owner_id === user?.id ? data : null;
   return (
     <div className="flex h-screen flex-col bg-bg">
-      <AppHeader customTab={{ label: startup?.name ?? "Edit profile" }} />
+      <AppHeader
+        customTab={{
+          label: startup?.name ?? "Edit profile",
+          verified: startup?.verified,
+          instagramVerified: startup?.instagram_verified,
+        }}
+      />
       <main className="flex-1 overflow-y-auto overflow-x-hidden">
         {startup ? (
           <StartupPageClient key={id} startup={startup} editable />

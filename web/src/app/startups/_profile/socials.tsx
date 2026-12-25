@@ -304,7 +304,23 @@ function EditableWebsite({ value }: { value: string }) {
   );
 }
 
-export function SocialsColumn({ startup }: { startup: Startup }) {
+/** Whether there is any link at all — what gates the card around this list. */
+export function hasProfileLinks(startup: Startup): boolean {
+  return !!startup.website || LINKS.some((l) => l.getValue(startup));
+}
+
+/**
+ * The startup's links. `variant="row"` lays them across a card instead of down
+ * a gutter; the editing behaviour is the same either way, which is why this is
+ * a variant and not a second component.
+ */
+export function SocialsColumn({
+  startup,
+  variant = "column",
+}: {
+  startup: Startup;
+  variant?: "column" | "row";
+}) {
   const { isOwner } = useProfileEdit();
   const [adding, setAdding] = useState<string[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -320,10 +336,18 @@ export function SocialsColumn({ startup }: { startup: Startup }) {
   if (!isOwner && present.length === 0 && !startup.website) return null;
 
   return (
-    <div className="flex shrink-0 flex-col items-start gap-3 max-md:w-full max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-4">
-      <span className="text-xs font-semibold uppercase tracking-wider text-text-subtle max-md:hidden">
-        Links
-      </span>
+    <div
+      className={
+        variant === "row"
+          ? "flex flex-wrap items-center gap-x-6 gap-y-3"
+          : "flex shrink-0 flex-col items-start gap-3 max-md:w-full max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-4"
+      }
+    >
+      {variant === "column" && (
+        <span className="text-xs font-semibold uppercase tracking-wider text-text-subtle max-md:hidden">
+          Links
+        </span>
+      )}
       <EditableWebsite value={startup.website ?? ""} />
       {present.map((def) => (
         <EditableLink key={def.id} def={def} startup={startup} />

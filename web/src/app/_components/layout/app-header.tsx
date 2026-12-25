@@ -14,6 +14,7 @@ import ThemeToggle from "@/app/_components/layout/theme-toggle";
 import UserMenu from "@/app/_components/layout/user-menu";
 import { AccountLinks } from "./account-links";
 import { startupEditPath } from "@/lib/startup-url";
+import { StartupName } from "@/app/_components/shared/startup-name";
 import NarvalLogo from "@/app/_components/layout/narval-logo";
 
 interface Tab {
@@ -27,13 +28,18 @@ interface AppHeaderProps {
   customTab?: {
     label: string;
     active?: boolean;
+    verified?: boolean;
+    instagramVerified?: boolean;
   };
 }
 
 const baseTabs: Tab[] = [
   { label: "Startups", href: "/startups", wip: false },
+  { label: "Map", href: "/map", wip: false },
   { label: "Awards", href: "/awards", wip: false },
-  { label: "Investors", href: "/investors", wip: false },
+  { label: "Opportunities", href: "/opportunities", wip: false },
+  { label: "Badges", href: "/badges", wip: false },
+  { label: "More soon", href: "#", wip: true },
 ];
 
 export default function AppHeader({ customTab }: AppHeaderProps = {}) {
@@ -55,6 +61,15 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setMobileOpen(false), [pathname]);
 
+  const profileLabel = customTab && (
+    <StartupName
+      startup={{
+        name: customTab.label,
+        verified: customTab.verified,
+        instagram_verified: customTab.instagramVerified,
+      }}
+    />
+  );
   // Build the tabs array
   const tabs: (Tab | { label: string; active: boolean; custom: true })[] = [];
 
@@ -70,7 +85,7 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
     });
   }
 
-  // Add remaining tabs (Investors, Awards, Events)
+  // Add remaining tabs
   tabs.push(...baseTabs.slice(1));
 
   // Label of the section we're currently in (for the mobile breadcrumb).
@@ -97,7 +112,7 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
         <div className="h-4 w-px bg-border" />
 
         {/* Desktop tabs */}
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-3 lg:flex">
           {tabs.map((tab, index) => {
             // Handle custom tab
             if ("custom" in tab) {
@@ -107,8 +122,8 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
                   className="flex items-center gap-1.5"
                 >
                   <ChevronRight size={14} className="text-text-subtle" />
-                  <span className="rounded-md bg-bg-subtle px-3 py-1.5 text-sm font-medium text-text-muted">
-                    {tab.label}
+                  <span className="max-w-44 rounded-md bg-bg-subtle px-3 py-1.5 text-sm font-medium text-text-muted">
+                    {profileLabel}
                   </span>
                 </span>
               );
@@ -151,13 +166,13 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
         </div>
 
         {/* Mobile breadcrumb */}
-        <div className="flex min-w-0 items-center gap-1.5 md:hidden">
+        <div className="flex min-w-0 items-center gap-1.5 lg:hidden">
           <span className="text-sm font-medium text-text">{sectionLabel}</span>
           {customTab && (
             <>
               <ChevronRight size={14} className="shrink-0 text-text-subtle" />
-              <span className="max-w-[140px] truncate rounded-md bg-bg-subtle px-2 py-1 text-sm font-medium text-text-muted">
-                {customTab.label}
+              <span className="max-w-[min(30vw,140px)] truncate rounded-md bg-bg-subtle px-2 py-1 text-sm font-medium text-text-muted">
+                {profileLabel}
               </span>
             </>
           )}
@@ -166,10 +181,10 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
 
       {/* Right: theme + user (desktop) / chevron (mobile) */}
       <div className="flex items-center gap-3">
-        <div className="hidden h-8 items-center md:flex">
+        <div className="flex h-8 items-center">
           <ThemeToggle />
         </div>
-        <div className="max-md:hidden">
+        <div className="max-lg:hidden">
           <UserMenu />
         </div>
         <button
@@ -177,7 +192,7 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
           onClick={() => setMobileOpen((v) => !v)}
           aria-label={mobileOpen ? "Close menu" : "Open menu"}
           aria-expanded={mobileOpen}
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-text-muted transition hover:bg-bg-subtle hover:text-text md:hidden"
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-text-muted transition hover:bg-bg-subtle hover:text-text lg:hidden"
         >
           {mobileOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
@@ -188,10 +203,10 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
         <>
           {/* Backdrop — tap outside to close */}
           <div
-            className="fixed inset-x-0 bottom-0 top-14 z-40 bg-bg/20 backdrop-blur-sm md:hidden"
+            className="fixed inset-x-0 bottom-0 top-14 z-40 bg-bg/20 backdrop-blur-sm lg:hidden"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="fixed inset-x-0 top-14 z-50 flex flex-col gap-1 border-b border-border bg-bg/80 py-3 pl-6 pr-3 shadow-lg backdrop-blur-md md:hidden">
+          <div className="fixed inset-x-0 top-14 z-50 flex flex-col gap-1 border-b border-border bg-bg/80 py-3 pl-6 pr-3 shadow-lg backdrop-blur-md lg:hidden">
             {baseTabs.map((tab) => {
               const active = pathname.startsWith(tab.href);
               if (tab.wip) {

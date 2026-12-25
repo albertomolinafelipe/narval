@@ -15,7 +15,10 @@ for links, not a name-derived slug.
 
 | Route | Responsibility |
 | --- | --- |
-| `/`, `/about` | Landing page and project information. |
+| `/`, `/about` | Hero and seven scroll-driven scenes in `_scenes/`, with playback controls. About uses three shorter acts in `_acts/`. Both have reduced-motion layouts. |
+| `/map` | Map-only view of the public directory with the same search and filters. Map tiles require a public Mapbox token. |
+| `/opportunities` | Open roles and fundraising rounds from published profiles. Area filters apply to individual roles. |
+| `/badges` | Explanations of the domain and Instagram verification marks. |
 | `/startups` | Directory; [query hooks](../web/src/lib/api/use-startups-query.ts) sort by recency or active boosts and apply per-user flags. |
 | `/startups/in/[id]`, `/startups/[slug]` | Server-rendered public detail. The UUID route redirects verified profiles to their domain alias. |
 | `/startups/new`, `/startups/in/[id]/edit` | Draft creation and owner editing. Editing always uses a UUID. |
@@ -23,6 +26,12 @@ for links, not a name-derived slug.
 | `/admin/instagram-verifications` | Scoped badge review and ownership transfers. |
 | `/investors`, `/claim/[token]` | Placeholders, not working registration or claim flows. |
 | `/api/nhost` | [Runtime configuration](../web/src/app/api/nhost/route.ts), not an authenticated data endpoint. |
+
+Use [site constants](../web/src/lib/site.ts) and [profile metadata](../web/src/lib/startup/metadata.ts)
+for social shares. Profiles use their own title, description and canonical path
+with a shared static image. The sitemap reads public rows at request time so
+builds do not depend on Nhost. For an unclaimed profile, the Instagram contact
+button starts a conversation only; [admin transfer](admin.md) is still required.
 
 ## Data paths
 

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { matchesQuery } from "@/lib/startup/matches-query";
 import type { Startup } from "@/lib/startup/profile";
 import type { Range } from "./_components/advanced-filters";
 import {
@@ -6,6 +7,8 @@ import {
   applyConstraints,
   toggleConstraint,
   locationConstraint,
+  hiringConstraint,
+  raisingConstraint,
   industryInConstraint,
   stageInConstraint,
   foundedRangeConstraint,
@@ -18,7 +21,13 @@ import {
 const TEAM_TOP = TEAM_SCALE[TEAM_SCALE.length - 1];
 const TEAM_DOMAIN: Range = [TEAM_SCALE[0], TEAM_TOP];
 
-export function useDirectoryFilters(startups: Startup[], query: string) {
+export function useDirectoryFilters(
+  startups: Startup[],
+  query: string,
+  initial: { hiring: boolean; raising: boolean },
+) {
+  const [hiring, setHiring] = useState(initial.hiring);
+  const [raising, setRaising] = useState(initial.raising);
   const [constraints, setConstraints] = useState<Constraint[]>([]);
   const [industries, setIndustries] = useState<string[]>([]);
   const [stages, setStages] = useState<string[]>([]);
@@ -40,6 +49,8 @@ export function useDirectoryFilters(startups: Startup[], query: string) {
   // combined into one AND-ed set. Field factories return null when unset.
   const activeConstraints = useMemo(() => {
     const fields = [
+      hiring ? hiringConstraint() : null,
+      raising ? raisingConstraint() : null,
       industryInConstraint(industries),
       stageInConstraint(stages),
       foundedRange && foundedRangeConstraint(foundedRange[0], foundedRange[1]),
@@ -51,20 +62,19 @@ export function useDirectoryFilters(startups: Startup[], query: string) {
         ),
     ].filter((c): c is Constraint => c !== null);
     return [...constraints, ...fields];
-  }, [constraints, industries, stages, foundedRange, teamRange]);
+  }, [
+    constraints,
+    hiring,
+    raising,
+    industries,
+    stages,
+    foundedRange,
+    teamRange,
+  ]);
 
   const filtered = useMemo(() => {
     const constrained = applyConstraints(startups, activeConstraints);
-    const q = query.trim().toLowerCase();
-    if (!q) return constrained;
-    return constrained.filter(
-      (s) =>
-        s.name.toLowerCase().includes(q) ||
-        (s.tagline ?? "").toLowerCase().includes(q) ||
-        (s.description ?? "").toLowerCase().includes(q) ||
-        (s.industry ?? "").toLowerCase().includes(q) ||
-        (s.location ?? "").toLowerCase().includes(q),
-    );
+    return constrained.filter((s) => matchesQuery(s, query));
   }, [startups, activeConstraints, query]);
 
   const activeLocations = useMemo(
@@ -82,6 +92,14 @@ export function useDirectoryFilters(startups: Startup[], query: string) {
   function handleRemoveConstraint(id: string) {
     // Field-filter chips clear their panel selection; everything else (map
     // location pins) is a plain constraint removed by id.
+    if (id === "hiring") {
+      setHiring(false);
+      return;
+    }
+    if (id === "raising") {
+      setRaising(false);
+      return;
+    }
     if (id === "industries") {
       setIndustries([]);
       return;
@@ -118,6 +136,10 @@ export function useDirectoryFilters(startups: Startup[], query: string) {
     handleToggleLocation,
     handleRemoveConstraint,
     panel: {
+      hiring,
+      onHiringChange: setHiring,
+      raising,
+      onRaisingChange: setRaising,
       industries,
       onIndustriesChange: setIndustries,
       stages,

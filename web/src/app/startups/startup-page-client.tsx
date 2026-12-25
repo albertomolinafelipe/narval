@@ -1,91 +1,261 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useUser } from "@/lib/user";
-import { useEffect, useState } from "react";
-import * as Tooltip from "@radix-ui/react-tooltip";
-import { Star, Share2, Check, BadgeCheck, Pencil, Eye } from "lucide-react";
+import { useEffect } from "react";
+import { Mail, Pencil, Eye, ArrowUpRight } from "lucide-react";
+import { MdLocationOn, MdGroups } from "react-icons/md";
 import type { Startup } from "@/lib/startup/profile";
-import { useAuthGuard } from "@/lib/use-auth-guard";
-import {
-  useStartupQuery,
-  useFavoriteMutation,
-} from "@/lib/api/use-startups-query";
-import { Avatar } from "@/app/_components/shared/list-panel";
+import { useStartupQuery } from "@/lib/api/use-startups-query";
+import { Pill } from "@/app/_components/shared/list-panel";
+import { StartupRowContent } from "./_components/startup-list-row";
 import { Button } from "@/components/ui/button";
-import { BoostButton } from "@/app/_components/shared/boost-button";
+import { getTechIcon, parseTechStack } from "@/lib/tech-icons";
 import { trackViewDetail } from "@/lib/analytics";
 import { startupPath, startupEditPath } from "@/lib/startup-url";
+import { getStartupSocials, getStartupProductLinks } from "@/lib/startup/links";
 import { ProfileTabs } from "./_profile/profile-tabs";
+import { CompletenessCard } from "./_profile/completeness-card";
 import { ProfileEditProvider, useProfileEdit } from "./_profile/edit-context";
-import { EditableText } from "./_profile/editable";
-import { EditableImage } from "./_profile/editable-image";
-import { SocialsColumn } from "./_profile/socials";
-import { MetaPills } from "./_profile/meta-pills";
+import { ProfileHero } from "./_profile/profile-hero";
 import { SetupBanner } from "./_profile/setup-banner";
-import { useProfileImage } from "@/lib/startup/use-profile-image";
+import { UnclaimedBanner } from "./_profile/unclaimed-banner";
+import { parseOpenRoles, roleTags } from "@/lib/startup/roles";
+import { formatEuros } from "@/lib/startup/money";
+import { formatLocation } from "@/lib/startup/location";
+import { Section, SocialLink } from "./_profile/ui";
+import { StartupLinks } from "./_profile/startup-links";
 
 interface Props {
   startup: Startup;
+  compact?: boolean;
   /** Full-page edit mode — renders inline edit affordances for the owner. */
   editable?: boolean;
+  /** Compact "tall row": play the collapse animation instead of the drop-in. */
+  closing?: boolean;
+  /** Compact "tall row": play the drop-in on open (off when restored open). */
+  animateOpen?: boolean;
+  onClose?: () => void;
 }
 
-//  Main component
-export default function StartupPageClient({
-  startup: initialStartup,
-  editable = false,
-}: Props) {
-  const { user } = useUser();
-  const requireAuth = useAuthGuard();
+export default function StartupPageClient(props: Props) {
+  // The directory already has the complete public row. No second detail read.
+  if (props.compact) return <CompactProfile {...props} />;
+  if (props.editable) return <FullProfile startup={props.startup} editable />;
+  return <PublicProfile startup={props.startup} />;
+}
 
-  // Use React Query with server data as placeholder while fetching
-  // Note: We know initialStartup is non-null (checked by server page), so we can safely fallback
-  const { data: queryStartup = initialStartup } = useStartupQuery(
+function PublicProfile({ startup: initialStartup }: { startup: Startup }) {
+  const { data: startup = initialStartup } = useStartupQuery(
     initialStartup.id,
     initialStartup,
-    !editable,
   );
-
-  // Safety check: if query returns null, fall back to initialStartup
-  const startup = editable ? initialStartup : (queryStartup ?? initialStartup);
-
-  // Mutations
-  const favoriteMutation = useFavoriteMutation();
-
-  const isOwner = !!startup.claimed && user?.id === startup.owner_id;
-  const [copied, setCopied] = useState(false);
-
-  function handleShare() {
-    const url = `${window.location.origin}${startupPath(startup)}`;
-    navigator.clipboard.writeText(url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
-
-  // Track page view (only in full page mode)
   useEffect(() => {
-    if (!editable) {
-      trackViewDetail("startup", startup.id.toString(), {
-        name: startup.name,
-        industry: startup.industry,
-        stage: startup.stage,
-      });
-    }
-  }, [editable, startup.id, startup.name, startup.industry, startup.stage]);
-
-  function handleFavorite() {
-    if (!requireAuth()) return;
-    favoriteMutation.mutate({
-      id: startup.id,
-      isFavorited: startup.is_favorited ?? false,
+    trackViewDetail("startup", startup.id, {
+      name: startup.name,
+      industry: startup.industry,
+      stage: startup.stage,
     });
-  }
+  }, [startup.id, startup.name, startup.industry, startup.stage]);
+  return <FullProfile startup={startup} />;
+}
 
-  const banner = useProfileImage(startup.banner_image);
-  const logo = useProfileImage(startup.logo_url);
+function CompactProfile({
+  startup,
+  closing = false,
+  animateOpen = true,
+  onClose,
+}: Props) {
+  const socialLinks = getStartupSocials(startup);
+  const productLinkItems = getStartupProductLinks(startup);
 
+  const techTags = parseTechStack(startup.tech_stack);
+
+  const openRoles = parseOpenRoles(startup.open_roles);
+
+  const fundingAsk = formatEuros(startup.funding_ask);
+  return (
+    <div className="flex flex-col">
+      {/* Header — mirrors a collapsed list row (accent gradient background).
+            Clicking the row collapses it; the button opens the full profile.
+            The content is the row's own, so when the preview closes the row
+            that comes back is pixel-identical and nothing moves. */}
+      <div
+        className={`group flex w-full items-center gap-3.5 border-b border-border px-4 py-3.5 ${
+          closing ? "" : "bg-gradient-to-r from-brand/30 to-transparent"
+        }`}
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex min-w-0 flex-1 items-center gap-3.5 text-left"
+        >
+          <StartupRowContent startup={startup} />
+        </button>
+
+        {/* Square on a phone: at full width it left the name so little room
+              that the status pill wrapped to a second line. It unmounts the
+              moment the collapse starts, so the header settles into exactly
+              the row it is about to be replaced by — the swap at the end is
+              then invisible, which is the whole point. */}
+        {!closing && (
+          <Button
+            asChild
+            variant="outline"
+            size="lg"
+            className="shrink-0 max-md:w-9 max-md:px-0"
+          >
+            <Link
+              href={startupPath(startup)}
+              aria-label={`View profile for ${startup.name}`}
+            >
+              <span className="max-md:hidden">View profile</span>
+              <ArrowUpRight size={16} />
+            </Link>
+          </Button>
+        )}
+      </div>
+
+      {/* Body — drops open from under the header so the list below eases
+            down instead of snapping to full height; reverses on collapse. */}
+      <div
+        className={
+          closing ? "drop-close" : animateOpen ? "drop-open" : "drop-static"
+        }
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="flex flex-col gap-6 px-6 py-5">
+            {/* Tagline + metadata pills */}
+            <div className="flex flex-col gap-3">
+              {startup.tagline && (
+                <p className="text-sm text-text-muted">{startup.tagline}</p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {startup.stage && <Pill label={startup.stage} />}
+                {startup.industry && <Pill label={startup.industry} />}
+                {startup.location && (
+                  <Pill
+                    icon={<MdLocationOn size={14} />}
+                    label={formatLocation(startup.location)}
+                  />
+                )}
+                {startup.team_size != null && startup.team_size > 0 && (
+                  <Pill
+                    icon={<MdGroups size={14} />}
+                    label={`${startup.team_size} people`}
+                  />
+                )}
+              </div>
+            </div>
+
+            {/* About */}
+            {(startup.description || socialLinks.length > 0) && (
+              <Section title="About">
+                {startup.description && (
+                  <p className="text-sm leading-relaxed text-text-muted">
+                    {startup.description}
+                  </p>
+                )}
+                <StartupLinks
+                  links={socialLinks}
+                  className={startup.description ? "mt-4" : undefined}
+                />
+              </Section>
+            )}
+
+            {/* Tech stack */}
+            {techTags.length > 0 && (
+              <Section title="Tech stack">
+                <div className="flex flex-wrap gap-2">
+                  {techTags.map((tag) => (
+                    <Pill
+                      key={tag}
+                      icon={getTechIcon(tag)}
+                      label={tag}
+                      variant="code"
+                    />
+                  ))}
+                </div>
+              </Section>
+            )}
+
+            {/* Funding */}
+            {startup.is_raising && (
+              <Section title="Funding">
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-wrap gap-2">
+                    {startup.current_round && (
+                      <Pill label={startup.current_round} variant="accent" />
+                    )}
+                    {fundingAsk && <Pill label={fundingAsk} />}
+                  </div>
+                  {startup.funding_use && (
+                    <p className="text-sm leading-relaxed text-text-muted">
+                      {startup.funding_use}
+                    </p>
+                  )}
+                  {startup.contact_funding && (
+                    <div className="flex flex-wrap gap-3 pt-1">
+                      <SocialLink
+                        href={`mailto:${startup.contact_funding}`}
+                        label={startup.contact_funding}
+                      >
+                        <Mail size={14} />
+                      </SocialLink>
+                    </div>
+                  )}
+                </div>
+              </Section>
+            )}
+
+            {/* Talent / open roles */}
+            {startup.is_hiring && openRoles.length > 0 && (
+              <Section title="We're hiring">
+                <div className="flex flex-col gap-2">
+                  {openRoles.map((role, index) => (
+                    <div
+                      key={`${role.title}:${index}`}
+                      className="flex flex-wrap items-center gap-1.5"
+                    >
+                      <Pill label={role.title} variant="accent" />
+                      {roleTags(role).map((tag) => (
+                        <Pill key={tag} label={tag} />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+                {startup.contact_talent && (
+                  <div className="mt-3 flex flex-wrap gap-3">
+                    <SocialLink
+                      href={`mailto:${startup.contact_talent}`}
+                      label={startup.contact_talent}
+                    >
+                      <Mail size={14} />
+                    </SocialLink>
+                  </div>
+                )}
+              </Section>
+            )}
+
+            {/* Product links */}
+            {productLinkItems.length > 0 && (
+              <Section title="Product">
+                <StartupLinks links={productLinkItems} />
+              </Section>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FullProfile({
+  startup,
+  editable = false,
+}: Pick<Props, "startup" | "editable">) {
+  const { user } = useUser();
+  const isOwner = !!startup.claimed && user?.id === startup.owner_id;
   // Full page mode. Editing is gated on both real ownership AND the edit route
   // (`editable`) — the public page renders read-only even for the owner.
   const canEdit = isOwner && editable;
@@ -94,154 +264,35 @@ export default function StartupPageClient({
     <ProfileEditProvider startupId={startup.id} isOwner={canEdit}>
       <div className="mx-auto max-w-7xl px-[var(--page-px)] py-8 max-md:pt-0">
         {/*  Setup invitation (owner, profile not yet published)  */}
-        {isOwner && !startup.profile_setup && <SetupBanner />}
+        {canEdit && !startup.profile_setup && <SetupBanner />}
 
-        {/*  Banner  */}
-        <EditableImage
-          kind="banner"
-          hasImage={!!startup.banner_image}
-          aspect={16 / 4}
-          rounded="rounded-2xl max-md:rounded-none"
-          className="mb-8 bg-bg-subtle max-md:-mx-4"
-        >
-          {banner ? (
-            <div className="relative w-full" style={{ aspectRatio: "16/4" }}>
-              <Image
-                src={banner}
-                alt={`${startup.name} banner`}
-                fill
-                className="object-cover"
-              />
-            </div>
-          ) : (
-            <div
-              className="h-36 w-full"
-              style={{
-                background:
-                  "linear-gradient(135deg, var(--color-brand-subtle) 0%, var(--color-bg-raised) 100%)",
-              }}
-            />
-          )}
-        </EditableImage>
-
-        {/*  Header: logo + name + actions  */}
-        <div className="mb-6 flex items-center gap-5 max-md:flex-wrap max-md:gap-3">
-          <EditableImage
-            kind="logo"
-            hasImage={!!startup.logo_url}
-            aspect={1}
-            rounded="rounded-lg"
-            className="shrink-0"
-          >
-            <Avatar entity={{ ...startup, logo_url: logo }} size={18} />
-          </EditableImage>
-          <div className="min-w-0 flex-1 max-md:order-3 max-md:w-full max-md:flex-none">
-            <h1 className="flex items-center gap-2 text-2xl font-bold text-text">
-              {startup.name}
-              {startup.verified && (
-                <Tooltip.Provider delayDuration={150}>
-                  <Tooltip.Root>
-                    <Tooltip.Trigger asChild>
-                      <span className="flex items-center text-brand">
-                        <BadgeCheck size={20} className="shrink-0" />
-                      </span>
-                    </Tooltip.Trigger>
-                    <Tooltip.Portal>
-                      <Tooltip.Content
-                        sideOffset={5}
-                        className="rounded-lg border border-border bg-bg-raised px-3 py-2 text-xs text-text shadow-md"
-                      >
-                        {startup.verified_domain
-                          ? `Verified · ${startup.verified_domain}`
-                          : "Verified"}
-                        <Tooltip.Arrow className="fill-border" />
-                      </Tooltip.Content>
-                    </Tooltip.Portal>
-                  </Tooltip.Root>
-                </Tooltip.Provider>
-              )}
-            </h1>
-            <EditableText
-              field="tagline"
-              value={startup.tagline ?? ""}
-              placeholder="Add a tagline"
-              maxLength={100}
-              className="mt-0.5 block break-words text-sm text-text-muted"
-            />
-          </div>
-          <div className="flex shrink-0 items-center gap-2 max-md:contents">
-            {/* Owner controls — drop to their own row below the name on mobile */}
-            {isOwner && (
-              <div className="flex items-center gap-2 max-md:order-2 max-md:w-full max-md:justify-start">
-                {editable ? (
-                  <DoneButton startup={startup} />
-                ) : (
-                  <Button asChild variant="outline" size="sm">
-                    <Link href={startupEditPath(startup)}>
-                      <Pencil size={16} />
-                      Edit
-                    </Link>
-                  </Button>
-                )}
-              </div>
-            )}
-            {/* Primary actions — stay on the logo's row on mobile */}
-            {!editable && (
-              <div className="flex items-center gap-2 max-md:order-1 max-md:ml-auto">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={copied ? "Copied!" : "Share"}
-                  title={copied ? "Copied!" : "Share"}
-                  onClick={handleShare}
-                >
-                  {copied ? <Check size={16} /> : <Share2 size={16} />}
-                </Button>
-                <Button
-                  variant={startup.is_favorited ? "soft" : "ghost"}
-                  size="icon"
-                  aria-label={
-                    startup.is_favorited
-                      ? "Remove from favorites"
-                      : "Add to favorites"
-                  }
-                  title={
-                    startup.is_favorited
-                      ? "Remove from favorites"
-                      : "Add to favorites"
-                  }
-                  onClick={handleFavorite}
-                  disabled={favoriteMutation.isPending}
-                >
-                  <Star
-                    size={16}
-                    fill={startup.is_favorited ? "currentColor" : "none"}
-                  />
-                </Button>
-                <BoostButton startup={startup} showCount={true} size="large" />
-              </div>
+        {/*  Owner controls — above the hero rather than inside it: on the
+             banner they would need restyling for a photo, and they are chrome
+             for one person, not part of what a visitor comes to read.  */}
+        {isOwner && (
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            {editable ? (
+              <DoneButton startup={startup} />
+            ) : (
+              <Button asChild variant="outline" size="sm">
+                <Link href={startupEditPath(startup)}>
+                  <Pencil size={16} />
+                  Edit
+                </Link>
+              </Button>
             )}
           </div>
-        </div>
+        )}
 
-        {/*  Meta pills + description (left)  |  Links (right)  */}
-        <div className="mb-8 flex items-start justify-between gap-6 max-md:flex-col max-md:gap-4">
-          <div className="min-w-0 max-w-4xl flex-1">
-            {/*  Meta pills  */}
-            <div className="mb-4">
-              <MetaPills startup={startup} />
-            </div>
-            <EditableText
-              field="description"
-              value={startup.description ?? ""}
-              placeholder="Add a description"
-              multiline
-              maxLength={600}
-              className="block whitespace-pre-wrap break-words text-sm leading-relaxed text-text-muted"
-            />
-          </div>
-          <SocialsColumn startup={startup} />
-        </div>
+        <ProfileHero startup={startup} />
+        {startup.claimed === false && user?.id !== startup.owner_id && (
+          <UnclaimedBanner startup={startup} />
+        )}
+
+        {/* Owner-only: what the profile is still missing */}
+        {isOwner && startup.profile_setup && (
+          <CompletenessCard startup={startup} />
+        )}
 
         {/*  Tabs  */}
         <ProfileTabs startup={startup} />

@@ -1,13 +1,15 @@
+"use client";
+
 import Link from "next/link";
+import { useNarvalPath } from "@/lib/api/use-narval-path";
 import { cn } from "@/lib/utils";
+import { HomeCardGlow } from "@/app/home-card-glow";
 import type { CSSProperties } from "react";
 
-// This Week's Pick — edit these four fields to change the featured startup.
+// This Week's Pick — edit these fields to change the featured startup.
 const PICK = {
   /** Display name of the startup. */
   name: "Narval",
-  /** Where the card links to (e.g. a startup profile). */
-  link: "/startups/gonarval.com",
   /** URL of the startup's profile picture (logo/avatar). */
   pfp: "/logo.jpeg",
   /** A short comment about why it's this week's pick. */
@@ -22,9 +24,10 @@ export function WeeklyPickCard({
   className?: string;
   style?: CSSProperties;
 }) {
+  const narvalPath = useNarvalPath();
   return (
     <Link
-      href={PICK.link}
+      href={narvalPath}
       aria-label={`View ${PICK.name}`}
       className={cn(
         "pointer-events-auto flex flex-col transition hover:opacity-90",
@@ -35,21 +38,23 @@ export function WeeklyPickCard({
       <p className="mb-1.5 px-1 text-xs font-semibold uppercase tracking-wider text-text-muted">
         This Week&apos;s Pick
       </p>
-      <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-bg-raised/70 p-4 shadow-xl backdrop-blur-sm">
-        {/* Plain img: pfp may be a remote URL not whitelisted for next/image. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={PICK.pfp}
-          alt={PICK.name}
-          className="h-12 w-12 shrink-0 rounded-full object-cover"
-        />
-        <div className="min-w-0">
-          <p className="truncate text-base font-semibold text-text">
-            {PICK.name}
-          </p>
-          <p className="truncate text-sm text-text-muted">{PICK.comment}</p>
+      <HomeCardGlow>
+        <div className="flex items-center gap-3 p-4">
+          {/* Plain img: pfp may be a remote URL not whitelisted for next/image. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={PICK.pfp}
+            alt={PICK.name}
+            className="h-12 w-12 shrink-0 rounded-full object-cover"
+          />
+          <div className="min-w-0">
+            <p className="truncate text-base font-semibold text-text">
+              {PICK.name}
+            </p>
+            <p className="truncate text-sm text-text-muted">{PICK.comment}</p>
+          </div>
         </div>
-      </div>
+      </HomeCardGlow>
     </Link>
   );
 }

@@ -29,7 +29,7 @@ export function FeaturesSection({ startup }: { startup: Startup }) {
   const { isOwner, draft, setDraft, actions } = useSectionDraft(
     "features",
     items,
-    clean,
+    (value) => JSON.stringify(clean(value)),
   );
 
   // Viewer: read-only grid, hidden when empty.

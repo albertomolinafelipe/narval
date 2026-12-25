@@ -58,6 +58,24 @@ export function foundedAtLeastConstraint(year: number): Constraint {
   };
 }
 
+/** Restrict to startups that say they are hiring. */
+export function hiringConstraint(): Constraint {
+  return {
+    id: "hiring",
+    label: "Need crew",
+    test: (s) => s.is_hiring === true,
+  };
+}
+
+/** Restrict to startups that say they are raising a round. */
+export function raisingConstraint(): Constraint {
+  return {
+    id: "raising",
+    label: "Raising",
+    test: (s) => s.is_raising === true,
+  };
+}
+
 // --- Advanced-filter options ------------------------------------------------
 export { INDUSTRIES, STAGES } from "../enums";
 

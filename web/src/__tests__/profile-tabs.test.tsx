@@ -12,6 +12,10 @@ const editor = vi.hoisted(() => ({ isOwner: true, save: vi.fn() }));
 vi.mock("@/app/startups/_profile/edit-context", () => ({
   useProfileEdit: () => editor,
 }));
+vi.mock("@/app/startups/_profile/opportunities-tab", () => ({
+  OpportunitiesTab: () => null,
+  isOpportunitiesEmpty: () => true,
+}));
 vi.mock("@/app/startups/_profile/overview-tab", () => ({
   OverviewTab: () => null,
 }));

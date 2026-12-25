@@ -36,3 +36,15 @@ it("validates edit bounds and rejects server-managed fields", () => {
     is_hiring: false,
   });
 });
+
+it("validates encoded role details and retains legacy title lists", () => {
+  for (const open_roles of [
+    "Design, Growth",
+    '[{"title":"PM","place":"remote"}]',
+  ]) {
+    expect(profilePatch({ open_roles })).toEqual({ open_roles });
+  }
+  expect(() =>
+    profilePatch({ open_roles: '[{"title":"PM","place":"invalid"}]' }),
+  ).toThrow();
+});

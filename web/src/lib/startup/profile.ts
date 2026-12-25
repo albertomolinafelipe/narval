@@ -1,10 +1,28 @@
 import { z } from "zod";
 import { structuredFields, productStatus } from "./structured";
-import { FUNDING_ROUNDS, INDUSTRIES, STAGES } from "../enums";
+import {
+  FUNDING_ROUNDS,
+  INDUSTRIES,
+  STAGES,
+  ROLE_AREAS,
+  ROLE_PLACES,
+  ROLE_COMMITMENTS,
+} from "../enums";
 import type {
   EditProfileMutationVariables,
   ProfileFieldsFragment,
 } from "../graphql/generated";
+
+export const openRole = z.object({
+  title: z.string().trim().min(1),
+  area: z.enum(ROLE_AREAS).optional(),
+  commitment: z.enum(ROLE_COMMITMENTS).optional(),
+  place: z.enum(ROLE_PLACES).optional(),
+});
+export type OpenRole = z.infer<typeof openRole>;
+export type RoleArea = (typeof ROLE_AREAS)[number];
+export type RolePlace = (typeof ROLE_PLACES)[number];
+export type RoleCommitment = (typeof ROLE_COMMITMENTS)[number];
 
 const founder = z.object({
   name: z.string(),
@@ -109,6 +127,9 @@ export function profilePatch(
   input: StartupPatch,
 ): EditProfileMutationVariables["patch"] {
   const { founders, gallery, ...fields } = patch.parse(input);
+  if (fields.open_roles?.trimStart().startsWith("[")) {
+    z.array(openRole).parse(JSON.parse(fields.open_roles));
+  }
   for (const key of ["features", "milestones", "product_links"] as const) {
     const raw = fields[key];
     if (raw) structuredFields[key].parse(JSON.parse(raw));

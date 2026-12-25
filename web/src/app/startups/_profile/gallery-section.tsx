@@ -20,7 +20,7 @@ const MAX_SCREENSHOTS = 4;
 const ASPECT = 9 / 16;
 
 /** A single 9:16 screenshot frame — fills its grid cell. */
-function Frame({ url }: { url: string }) {
+export function ScreenshotFrame({ url }: { url: string }) {
   const src = useProfileImage(url);
   return (
     <div className="h-full w-full bg-bg-subtle" style={{ aspectRatio: "9/16" }}>
@@ -106,7 +106,7 @@ export function GallerySection({ startup }: { startup: Startup }) {
     <Section title="Screenshots">
       {urls.length === 0 && (
         <p className="mb-3 text-xs text-text-subtle">
-          This tab won&apos;t be shown to visitors until you add screenshots.
+          Add screenshots to show a product preview on the Overview tab.
         </p>
       )}
       <input
@@ -130,7 +130,7 @@ export function GallerySection({ startup }: { startup: Startup }) {
                   showChange={false}
                   onDelete={() => removeAt(i)}
                 >
-                  <Frame url={url} />
+                  <ScreenshotFrame url={url} />
                 </EditableImage>
 
                 {/* Reorder controls */}
@@ -217,7 +217,7 @@ function ViewerGallery({ urls }: { urls: string[] }) {
               onClick={() => setIndex(i)}
               className="overflow-hidden rounded-xl transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
-              <Frame url={urls[i]} />
+              <ScreenshotFrame url={urls[i]} />
             </button>
           ) : (
             <div

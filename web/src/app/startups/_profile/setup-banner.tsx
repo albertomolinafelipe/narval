@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useNarvalPath } from "@/lib/api/use-narval-path";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
@@ -14,6 +15,7 @@ import { useProfileEdit } from "./edit-context";
  * profile_setup to true, which makes the startup appear in public listings.
  */
 export function SetupBanner() {
+  const narvalPath = useNarvalPath();
   const { save } = useProfileEdit();
   const router = useRouter();
   const [publishing, setPublishing] = useState(false);
@@ -49,7 +51,7 @@ export function SetupBanner() {
             <br />
             Want ideas first? Take a look at{" "}
             <Link
-              href="/startups/gonarval.com"
+              href={narvalPath}
               className="font-semibold text-brand underline decoration-brand/50 underline-offset-2 transition hover:decoration-brand"
             >
               our page

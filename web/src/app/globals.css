@@ -32,6 +32,8 @@
   /* Shadows (light) */
   --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.07), 0 1px 2px -1px rgb(0 0 0 / 0.07);
   --shadow-md: 0 4px 12px 0 rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+  --shadow-lg:
+    0 12px 32px -8px rgb(0 0 0 / 0.14), 0 4px 10px -6px rgb(0 0 0 / 0.08);
 
   /* Layout — horizontal padding for page frames (header + content). Single
      source of truth: apply with `px-[var(--page-px)]` instead of hardcoding. */
@@ -77,6 +79,8 @@
   /* Shadows (dark — lighter, less black) */
   --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.3), 0 1px 2px -1px rgb(0 0 0 / 0.3);
   --shadow-md: 0 4px 12px 0 rgb(0 0 0 / 0.4), 0 2px 4px -2px rgb(0 0 0 / 0.2);
+  --shadow-lg:
+    0 12px 32px -8px rgb(0 0 0 / 0.55), 0 4px 10px -6px rgb(0 0 0 / 0.35);
 }
 
 /*  Tailwind theme bridge  */
@@ -108,16 +112,59 @@
 
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
 }
 
 /*  Animations  */
 
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: page-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes row-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.row-enter {
+  animation: row-enter 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Respect the OS setting: the stagger is decoration, never information. */
+@media (prefers-reduced-motion: reduce) {
+  .row-enter {
+    animation: none;
+  }
+}
+
+/*  Boosting  */
+
+/* The whole reaction is CSS over values that are already correct, so a frozen
+   tab or a refused animation can only cost the flourish, never the number. */
+
 @keyframes boost-pulse {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 70%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 55%, transparent);
   }
-  50% {
-    box-shadow: 0 0 0 8px color-mix(in srgb, var(--brand) 0%, transparent);
+  70% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--brand) 0%, transparent);
   }
   100% {
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 0%, transparent);
@@ -125,7 +172,71 @@
 }
 
 .boost-animate {
-  animation: boost-pulse 2s ease-out;
+  animation: boost-pulse 700ms ease-out;
+}
+
+/* The rocket takes the hit: overshoot, recoil, settle. */
+@keyframes boost-pop {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  35% {
+    transform: scale(1.4) rotate(-10deg);
+  }
+  60% {
+    transform: scale(0.92) rotate(3deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.boost-pop {
+  animation: boost-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* A ring leaving the button, so the press reads as sending something out. */
+@keyframes boost-ring {
+  from {
+    opacity: 0.5;
+    transform: scale(0.75);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+.boost-ring {
+  animation: boost-ring 640ms ease-out forwards;
+}
+
+/* The new total arrives from below rather than swapping in place. */
+@keyframes boost-count {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.boost-count {
+  animation: boost-count 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boost-animate,
+  .boost-pop,
+  .boost-count {
+    animation: none;
+  }
+  /* The ring has nothing to fall back to, so it simply never shows. */
+  .boost-ring {
+    display: none;
+  }
 }
 
 /*  Base  */
@@ -169,6 +280,19 @@ body {
 .input:focus {
   border-color: var(--border-focus);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 20%, transparent);
+}
+
+/* Map pin popup — mapbox ships its own white card, so restyle it with tokens */
+.startups-popup .mapboxgl-popup-content {
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+.startups-popup .mapboxgl-popup-tip {
+  border-top-color: var(--bg);
 }
 
 /* WIP / not-yet-implemented indicator */
@@ -339,5 +463,296 @@ input[type="range"]::-moz-range-thumb:hover {
   }
   50% {
     transform: translate(8px, 22px);
+  }
+}
+
+/* Home card border glow — vendored from reactbits.dev (BorderGlow).
+   Layered pseudo-element masks and mask-composite have no Tailwind equivalent,
+   so this lives here like the boost animations above. The component sets the
+   custom properties; these rules only describe how they are painted. */
+.border-glow-card {
+  --edge-proximity: 0;
+  --cursor-angle: 45deg;
+  --edge-sensitivity: 30;
+  --color-sensitivity: calc(var(--edge-sensitivity) + 20);
+  --border-radius: 12px;
+  --glow-padding: 40px;
+  --cone-spread: 25;
+  --fill-opacity: 0.5;
+
+  position: relative;
+  display: grid;
+  isolation: isolate;
+  border-radius: var(--border-radius);
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  background: var(--card-bg, var(--bg-raised));
+  box-shadow: var(--shadow-lg);
+  /* The glow layer reaches outside the card, so it must not be clipped. */
+  overflow: visible;
+  transform: translate3d(0, 0, 0.01px);
+}
+
+.border-glow-card::before,
+.border-glow-card::after,
+.border-glow-card > .border-glow-edge {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transition: opacity 0.25s ease-out;
+  z-index: -1;
+}
+
+.border-glow-card:not(:hover)::before,
+.border-glow-card:not(:hover)::after,
+.border-glow-card:not(:hover) > .border-glow-edge {
+  opacity: 0;
+  transition: opacity 0.75s ease-in-out;
+}
+
+/* The coloured mesh-gradient border, revealed as a cone facing the cursor. */
+.border-glow-card::before {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--card-bg, var(--bg-raised)) 0 100%) padding-box,
+    var(--gradient-one) border-box,
+    var(--gradient-two) border-box,
+    var(--gradient-three) border-box,
+    var(--gradient-four) border-box,
+    var(--gradient-five) border-box,
+    var(--gradient-six) border-box,
+    var(--gradient-seven) border-box,
+    var(--gradient-base) border-box;
+  opacity: calc(
+    (var(--edge-proximity) - var(--color-sensitivity)) /
+      (100 - var(--color-sensitivity))
+  );
+  mask-image: conic-gradient(
+    from var(--cursor-angle) at center,
+    black calc(var(--cone-spread) * 1%),
+    transparent calc((var(--cone-spread) + 15) * 1%),
+    transparent calc((100 - var(--cone-spread) - 15) * 1%),
+    black calc((100 - var(--cone-spread)) * 1%)
+  );
+}
+
+/* A wash of the same colours inside the card, strongest nearest the cursor. */
+.border-glow-card::after {
+  border: 1px solid transparent;
+  background:
+    var(--gradient-one) padding-box,
+    var(--gradient-two) padding-box,
+    var(--gradient-three) padding-box,
+    var(--gradient-four) padding-box,
+    var(--gradient-five) padding-box,
+    var(--gradient-six) padding-box,
+    var(--gradient-seven) padding-box,
+    var(--gradient-base) padding-box;
+  mask-image:
+    linear-gradient(to bottom, black, black),
+    radial-gradient(ellipse at 50% 50%, black 40%, transparent 65%),
+    radial-gradient(ellipse at 66% 66%, black 5%, transparent 40%),
+    radial-gradient(ellipse at 33% 33%, black 5%, transparent 40%),
+    radial-gradient(ellipse at 66% 33%, black 5%, transparent 40%),
+    radial-gradient(ellipse at 33% 66%, black 5%, transparent 40%),
+    conic-gradient(
+      from var(--cursor-angle) at center,
+      transparent 5%,
+      black 15%,
+      black 85%,
+      transparent 95%
+    );
+  mask-composite: subtract, add, add, add, add, add;
+  opacity: calc(
+    var(--fill-opacity) * (var(--edge-proximity) - var(--color-sensitivity)) /
+      (100 - var(--color-sensitivity))
+  );
+  mix-blend-mode: soft-light;
+}
+
+/* The halo outside the card. */
+.border-glow-card > .border-glow-edge {
+  inset: calc(var(--glow-padding) * -1);
+  pointer-events: none;
+  z-index: 1;
+  mask-image: conic-gradient(
+    from var(--cursor-angle) at center,
+    black 2.5%,
+    transparent 10%,
+    transparent 90%,
+    black 97.5%
+  );
+  opacity: calc(
+    (var(--edge-proximity) - var(--edge-sensitivity)) /
+      (100 - var(--edge-sensitivity))
+  );
+  /* plus-lighter is invisible against a light page; see the light variant. */
+  mix-blend-mode: plus-lighter;
+}
+
+.border-glow-card > .border-glow-edge::before {
+  content: "";
+  position: absolute;
+  inset: var(--glow-padding);
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px var(--glow-color),
+    inset 0 0 1px 0 var(--glow-color-60),
+    inset 0 0 3px 0 var(--glow-color-50),
+    inset 0 0 6px 0 var(--glow-color-40),
+    inset 0 0 15px 0 var(--glow-color-30),
+    inset 0 0 25px 2px var(--glow-color-20),
+    inset 0 0 50px 2px var(--glow-color-10),
+    0 0 1px 0 var(--glow-color-60),
+    0 0 3px 0 var(--glow-color-50),
+    0 0 6px 0 var(--glow-color-40),
+    0 0 15px 0 var(--glow-color-30),
+    0 0 25px 2px var(--glow-color-20),
+    0 0 50px 2px var(--glow-color-10);
+}
+
+/* On a light page the additive blends wash out to nothing. */
+.border-glow-card--light::after,
+.border-glow-card--light > .border-glow-edge {
+  mix-blend-mode: normal;
+}
+
+.border-glow-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+/* The glow is a hover response, not decoration that moves on its own, so it
+   stays — only the fade is removed. */
+@media (prefers-reduced-motion: reduce) {
+  .border-glow-card::before,
+  .border-glow-card::after,
+  .border-glow-card > .border-glow-edge {
+    transition: none;
+  }
+}
+
+/* Sticker peel — vendored from reactbits.dev (StickerPeel).
+   Nested clip-path polygons driven by custom properties, so there is no
+   Tailwind form for it. The component sets the properties; these rules only
+   describe how they are painted. */
+.sticker-container {
+  --sticker-p: 10px;
+  --sticker-start: calc(-1 * var(--sticker-p));
+  --sticker-end: calc(100% + var(--sticker-p));
+
+  position: relative;
+  transform: rotate(var(--peel-direction));
+  transform-origin: center;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sticker-face {
+  clip-path: polygon(
+    var(--sticker-start) var(--sticker-start),
+    var(--sticker-end) var(--sticker-start),
+    var(--sticker-end) var(--sticker-end),
+    var(--sticker-start) var(--sticker-end)
+  );
+  transition: clip-path 0.6s ease-out;
+  filter: var(--sticker-shadow);
+}
+
+.sticker-face > *,
+.sticker-flap > * {
+  transform: rotate(calc(-1 * var(--peel-direction)));
+}
+
+.sticker-lighting {
+  filter: var(--sticker-light);
+}
+
+.sticker-content {
+  transform: rotate(var(--sticker-tilt));
+}
+
+.sticker-container:hover .sticker-face,
+.sticker-container.sticker-touched .sticker-face {
+  clip-path: polygon(
+    var(--sticker-start) var(--sticker-peelback-hover),
+    var(--sticker-end) var(--sticker-peelback-hover),
+    var(--sticker-end) var(--sticker-end),
+    var(--sticker-start) var(--sticker-end)
+  );
+}
+
+.sticker-container:active .sticker-face {
+  clip-path: polygon(
+    var(--sticker-start) var(--sticker-peelback-active),
+    var(--sticker-end) var(--sticker-peelback-active),
+    var(--sticker-end) var(--sticker-end),
+    var(--sticker-start) var(--sticker-end)
+  );
+}
+
+/* The lifted part lives above the sticker, mirrored, and is revealed by the
+   same percentages that hide the face. */
+.sticker-flap {
+  position: absolute;
+  left: 0;
+  top: calc(-100% - var(--sticker-p) - var(--sticker-p));
+  width: 100%;
+  height: 100%;
+  transform: scaleY(-1);
+  transition: all 0.6s ease-out;
+  clip-path: polygon(
+    var(--sticker-start) var(--sticker-start),
+    var(--sticker-end) var(--sticker-start),
+    var(--sticker-end) var(--sticker-start),
+    var(--sticker-start) var(--sticker-start)
+  );
+}
+
+.sticker-container:hover .sticker-flap,
+.sticker-container.sticker-touched .sticker-flap {
+  clip-path: polygon(
+    var(--sticker-start) var(--sticker-start),
+    var(--sticker-end) var(--sticker-start),
+    var(--sticker-end) var(--sticker-peelback-hover),
+    var(--sticker-start) var(--sticker-peelback-hover)
+  );
+  top: calc(-100% + 2 * var(--sticker-peelback-hover) - 1px);
+}
+
+.sticker-container:active .sticker-flap {
+  clip-path: polygon(
+    var(--sticker-start) var(--sticker-start),
+    var(--sticker-end) var(--sticker-start),
+    var(--sticker-end) var(--sticker-peelback-active),
+    var(--sticker-start) var(--sticker-peelback-active)
+  );
+  top: calc(-100% + 2 * var(--sticker-peelback-active) - 1px);
+}
+
+.sticker-flap-lighting {
+  filter: var(--sticker-light-flipped);
+}
+
+.sticker-flap-fill {
+  filter: var(--sticker-fill);
+}
+
+.sticker-face,
+.sticker-flap {
+  will-change: clip-path;
+}
+
+/* The peel is the whole effect, so reduced motion keeps it and drops only the
+   travel: it snaps between lying flat and lifted. */
+@media (prefers-reduced-motion: reduce) {
+  .sticker-face,
+  .sticker-flap {
+    transition: none;
   }
 }

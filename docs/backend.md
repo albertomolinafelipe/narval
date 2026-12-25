@@ -37,6 +37,10 @@ monthly awards table; the website ranks current boosts.
   and [structured field parsers](../web/src/lib/startup/structured.ts) for conversions.
 - Fundraising (`is_raising`, round, ask and use), hiring (`is_hiring`, `open_roles`),
   contribution text and general, funding and talent contacts live on the profile.
+  `open_roles` is text: [role helpers](../web/src/lib/startup/roles.ts) read legacy
+  comma-separated titles and JSON arrays. The editor writes an encoded array of
+  objects with `title` and optional `area`, `commitment` and `place`. `funding_ask`
+  remains text: whole amounts display as euros; free-form asks are preserved.
   Treat published contact fields and `owner_id` as public, not private account data.
 
 ## Startup lifecycle

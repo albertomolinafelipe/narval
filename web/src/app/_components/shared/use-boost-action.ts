@@ -7,7 +7,7 @@ import type { Startup } from "@/lib/startup/profile";
 
 /**
  * Shared boost behavior for the boost button / counter: auth guard, mutation,
- * pending state, and the 2s "boost-animate" trigger. Reads boosted/count from
+ * pending state, and the brief "boost-animate" trigger. Reads boosted/count from
  * the passed startup after the engagement queries refresh.
  */
 export function useBoostAction(
@@ -22,7 +22,7 @@ export function useBoostAction(
 
   useEffect(() => {
     if (!isAnimating) return;
-    const timer = setTimeout(() => setIsAnimating(false), 2000);
+    const timer = setTimeout(() => setIsAnimating(false), 700);
     return () => clearTimeout(timer);
   }, [isAnimating]);
 
