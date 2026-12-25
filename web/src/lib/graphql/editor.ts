@@ -72,18 +72,21 @@ export function useCreateProfile() {
 
 async function edit(
   id: string,
-  patch: EditProfileMutationVariables["patch"],
+  { media, ...patch }: EditProfileMutationVariables["patch"],
   unclaimed: boolean,
 ) {
   const nhost = await getNhost();
-  if (unclaimed) {
-    const { body } = await request(nhost, EditUnclaimedDocument, { id, patch });
-    return body.data?.update_startups?.returning[0];
-  }
-  const { body } = await request(nhost, EditProfileDocument, {
+  // JSONB concatenation replaces just the edited sections, never stale siblings.
+  const variables = {
     id,
     patch,
-  });
+    ...(media !== undefined && { append: { media } }),
+  };
+  if (unclaimed) {
+    const { body } = await request(nhost, EditUnclaimedDocument, variables);
+    return body.data?.update_startups?.returning[0];
+  }
+  const { body } = await request(nhost, EditProfileDocument, variables);
   return body.data?.update_startups_by_pk;
 }
 
@@ -98,26 +101,22 @@ export type StartupImageKind = "logo" | "banner";
 export function useStartupImageMutation(id: string, unclaimed = false) {
   return useSaveProfile(
     async ({ kind, blob }: { kind: StartupImageKind; blob: Blob | null }) => {
-      const value = blob ? await uploadProfileImage(blob) : null;
-      return edit(
-        id,
-        kind === "logo" ? { logo_url: value } : { banner_image: value },
-        unclaimed,
-      );
+      const value = blob ? await uploadProfileImage(id, blob) : null;
+      return edit(id, { media: { [kind]: value } }, unclaimed);
     },
     unclaimed ? id : undefined,
   );
 }
 
-export async function uploadProfileImage(blob: Blob) {
+export async function uploadProfileImage(startupId: string, blob: Blob) {
   if (blob.type !== "image/jpeg" || blob.size > 5242880 || !blob.size)
     throw new Error("Choose a JPEG of 5 MB or less");
   const nhost = await getNhost();
   const { body } = await nhost.storage.uploadFiles({
     "bucket-id": "profiles",
-    "file[]": [new File([blob], "profile.jpg", { type: blob.type })],
+    "file[]": [new File([blob], `${startupId}.jpg`, { type: blob.type })],
   });
   const file = body.processedFiles[0];
   if (!file?.id) throw new Error("Image upload failed");
-  return `nhost://${file.id}`;
+  return file.id;
 }

@@ -1,3 +1,4 @@
+import { profileMedia } from "./media";
 import { z } from "zod";
 import { structuredFields, productStatus } from "./structured";
 import {
@@ -25,6 +26,7 @@ export type RolePlace = (typeof ROLE_PLACES)[number];
 export type RoleCommitment = (typeof ROLE_COMMITMENTS)[number];
 
 const founder = z.object({
+  id: z.uuid(),
   name: z.string(),
   photo_url: z.string().optional(),
   linkedin: z.string().optional(),
@@ -105,9 +107,23 @@ export type Startup = z.infer<typeof profile>;
 
 export function parseProfile({
   boost_count,
+  media,
+  founders,
   ...fields
 }: ProfileFieldsFragment) {
+  const files = profileMedia.parse(media);
+  const people = z
+    .array(founder.omit({ photo_url: true }))
+    .max(5)
+    .parse(founders);
   return profile.parse({
+    logo_url: files.logo ?? undefined,
+    banner_image: files.banner ?? undefined,
+    gallery: JSON.stringify(files.gallery),
+    founders: people.map((person) => ({
+      ...person,
+      photo_url: files.founders[person.id],
+    })),
     ...Object.fromEntries(
       Object.entries(fields).filter(([, value]) => value !== null),
     ),
@@ -115,10 +131,7 @@ export function parseProfile({
   });
 }
 
-const reference = z
-  .string()
-  .startsWith("nhost://")
-  .refine((value) => z.uuid().safeParse(value.slice(8)).success);
+const reference = z.uuid();
 const founderEdit = founder.extend({
   photo_url: reference.or(z.literal("")).optional(),
 });
@@ -134,15 +147,19 @@ export function profilePatch(
     const raw = fields[key];
     if (raw) structuredFields[key].parse(JSON.parse(raw));
   }
-  return {
-    ...fields,
-    ...(founders !== undefined && {
-      founders: z.array(founderEdit).max(5).parse(JSON.parse(founders)),
-    }),
-    ...(gallery !== undefined && {
-      gallery: JSON.stringify(
-        z.array(reference).max(4).parse(JSON.parse(gallery)),
-      ),
-    }),
-  };
+  const media: Partial<z.infer<typeof profileMedia>> = {};
+  if (gallery !== undefined)
+    media.gallery = profileMedia.shape.gallery.parse(JSON.parse(gallery));
+  if (founders !== undefined) {
+    const people = z.array(founderEdit).max(5).parse(JSON.parse(founders));
+    const photos: Record<string, string> = {};
+    const rows = people.map(({ photo_url, ...person }) => {
+      if (photo_url) photos[person.id] = photo_url;
+      return person;
+    });
+    if (new Set(rows.map((p) => p.id)).size !== rows.length)
+      throw new Error("Duplicate founder ID");
+    return { ...fields, founders: rows, media: { ...media, founders: photos } };
+  }
+  return gallery === undefined ? fields : { ...fields, media };
 }

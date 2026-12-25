@@ -24,7 +24,7 @@ export function useOwnedProfile(owner?: string) {
   });
 }
 
-// Keep raw nhost:// references in the editor, separate from both the resolved
+// Keep raw file IDs in the editor, separate from both the resolved
 // public directory and the administrator's personal claimed profile.
 export const unclaimedKey = (admin?: string, id?: string) =>
   ["unclaimed-editor", admin, id] as const;

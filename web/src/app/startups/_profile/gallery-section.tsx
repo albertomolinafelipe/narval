@@ -38,7 +38,7 @@ export function ScreenshotFrame({ url }: { url: string }) {
  * Product screenshots gallery for the Product tab. Visitors see a row of
  * vertical screenshots (nothing when empty). The owner gets add (pick → crop
  * 9:16 → upload), delete and reorder; each change saves immediately by writing
- * the URL array back to the startup's gallery JSON field. Capped at 4.
+ * the file ID array back to the startup's gallery JSON field. Capped at 4.
  */
 export function GallerySection({ startup }: { startup: Startup }) {
   const { isOwner, save } = useProfileEdit();
@@ -79,7 +79,7 @@ export function GallerySection({ startup }: { startup: Startup }) {
   const onCropComplete = async (blob: Blob) => {
     setBusy(true);
     try {
-      const url = await uploadProfileImage(blob).catch((error) => {
+      const url = await uploadProfileImage(startup.id, blob).catch((error) => {
         toast.error("Could not upload the screenshot");
         throw error;
       });

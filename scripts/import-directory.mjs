@@ -74,16 +74,34 @@ const startups = records
       const file = files.get(decodeURIComponent(url.slice(prefix.length)));
       assert(file, "Missing referenced media");
       referenced.set(file.id, file);
-      return `nhost://${file.id}`;
+      return file.id;
     }
-    row.logo_url = reference(row.logo_url);
-    row.banner_image = reference(row.banner_image);
-    row.founders = JSON.parse(row.founders || "[]").map((person) => ({
-      ...person,
-      photo_url: reference(person.photo_url),
-    }));
-    row.gallery = JSON.stringify(
-      JSON.parse(row.gallery || "[]").map(reference),
+    const { logo_url, banner_image, gallery } = row;
+    row.media = {
+      logo: reference(logo_url) || null,
+      banner: reference(banner_image) || null,
+      gallery: JSON.parse(gallery || "[]").map(reference),
+      founders: {},
+    };
+    delete row.logo_url;
+    delete row.banner_image;
+    delete row.gallery;
+    row.founders = JSON.parse(row.founders || "[]").map(
+      ({ photo_url, ...person }, index) => {
+        // Repeatable IDs for verification and retries of the same legacy dump.
+        const hash = createHash("sha256")
+          .update(row.id + ":founder:" + index)
+          .digest("hex");
+        const id = [
+          hash.slice(0, 8),
+          hash.slice(8, 12),
+          "5" + hash.slice(13, 16),
+          "8" + hash.slice(17, 20),
+          hash.slice(20, 32),
+        ].join("-");
+        if (photo_url) row.media.founders[id] = reference(photo_url);
+        return { ...person, id };
+      },
     );
     assert(
       !JSON.stringify(row).includes("storage.gonarval.com"),
@@ -259,7 +277,7 @@ if (pending.length) {
   assert.equal(insert_startups.affected_rows, pending.length);
 }
 const visible = await graphql(
-  "query Verify($ids:[uuid!]!){startups(where:{id:{_in:$ids}}){id owner_id claimed profile_setup logo_url banner_image gallery founders}}",
+  "query Verify($ids:[uuid!]!){startups(where:{id:{_in:$ids}}){id owner_id claimed profile_setup media founders}}",
   { ids },
   false,
 );

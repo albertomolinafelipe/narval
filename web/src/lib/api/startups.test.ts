@@ -26,6 +26,8 @@ it("queries published rows by UUID and normalizes nullable columns", async () =>
           owner_id: id,
           created_at: "2026-01-01T12:00:00+00:00",
           tagline: null,
+          media: { logo: null, banner: null, gallery: [], founders: {} },
+          founders: [],
         },
       ],
     },
@@ -56,7 +58,7 @@ it("does not misreport GraphQL errors as an empty directory", async () => {
 it("resolves unowned profiles and nested media against the current storage host", async () => {
   vi.stubEnv("NHOST_STORAGE_URL", "https://storage.example/v1/");
   const id = "b3411234-e784-48ff-aad1-43c145cb61e0";
-  const ref = `nhost://${id}`;
+  const ref = id;
   const url = `https://storage.example/v1/files/${id}`;
   directory({
     data: {
@@ -66,10 +68,13 @@ it("resolves unowned profiles and nested media against the current storage host"
           name: "Example",
           owner_id: null,
           created_at: "2026-01-01T12:00:00Z",
-          logo_url: ref,
-          banner_image: ref,
-          founders: [{ name: "Alex", photo_url: ref }],
-          gallery: JSON.stringify([ref]),
+          media: {
+            logo: ref,
+            banner: ref,
+            gallery: [ref],
+            founders: { [id]: ref },
+          },
+          founders: [{ id, name: "Alex" }],
         },
       ],
     },

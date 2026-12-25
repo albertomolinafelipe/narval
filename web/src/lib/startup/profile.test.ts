@@ -1,12 +1,15 @@
 import { expect, it } from "vitest";
 import { profilePatch } from "./profile";
 
-const image = "nhost://b3411234-e784-48ff-aad1-43c145cb61e0";
+const image = "b3411234-e784-48ff-aad1-43c145cb61e0";
 it("converts founder JSON to structured rows and keeps gallery references portable", () => {
-  const founders = [{ name: "A", photo_url: image }];
+  const founders = [{ id: image, name: "A", photo_url: image }];
   const gallery = JSON.stringify([image]);
   expect(profilePatch({ founders: JSON.stringify(founders), gallery })).toEqual(
-    { founders, gallery },
+    {
+      founders: [{ id: image, name: "A" }],
+      media: { gallery: [image], founders: { [image]: image } },
+    },
   );
 });
 it("does not overwrite unrelated fields or allow ownership changes", () => {
@@ -16,8 +19,13 @@ it("does not overwrite unrelated fields or allow ownership changes", () => {
 });
 it("rejects temporary URLs and oversized galleries", () => {
   expect(() =>
+    profilePatch({ gallery: JSON.stringify([`nhost://${image}`]) }),
+  ).toThrow();
+  expect(() =>
     profilePatch({
-      founders: JSON.stringify([{ name: "A", photo_url: "blob:secret" }]),
+      founders: JSON.stringify([
+        { id: image, name: "A", photo_url: "blob:secret" },
+      ]),
     }),
   ).toThrow();
   expect(() =>
@@ -47,4 +55,12 @@ it("validates encoded role details and retains legacy title lists", () => {
   expect(() =>
     profilePatch({ open_roles: '[{"title":"PM","place":"invalid"}]' }),
   ).toThrow();
+});
+
+it("clears only the founder photo map when a founder is removed", () => {
+  expect(profilePatch({ founders: "[]" })).toEqual({
+    founders: [],
+    media: { founders: {} },
+  });
+  expect(profilePatch({ gallery: "[]" })).toEqual({ media: { gallery: [] } });
 });

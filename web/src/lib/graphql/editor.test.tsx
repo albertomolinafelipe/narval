@@ -28,6 +28,8 @@ const original = {
   claimed: true,
   created_at: "2026-01-01T12:00:00Z",
   tagline: "Old",
+  media: { logo: null, banner: null, gallery: [], founders: {} },
+  founders: [],
 };
 
 function editor(published = true, unclaimed = false) {
@@ -49,7 +51,7 @@ function editor(published = true, unclaimed = false) {
     ...(unclaimed && { claimed: false, owner_id: "another-admin" }),
     tagline: "New",
     profile_setup: published,
-    logo_url: `nhost://${id}`,
+    media: { ...original.media, logo: id },
   };
   vi.mocked(request).mockResolvedValue({
     body: {
@@ -100,7 +102,7 @@ it("refreshes the disabled detail and inactive directory before save finishes", 
   expect(cache.getQueryData(list)).toMatchObject([fresh, { id: "other" }]);
   expect(cache.getQueryData(ownerKey("owner"))).toMatchObject({
     tagline: "New",
-    logo_url: `nhost://${id}`,
+    logo_url: id,
   });
 });
 
@@ -165,7 +167,7 @@ it("stores unclaimed edits separately from both admins' personal profiles", asyn
   expect(cache.getQueryData(ownerKey("another-admin"))).toBeUndefined();
   expect(cache.getQueryData(unclaimedKey("owner", id))).toMatchObject({
     claimed: false,
-    logo_url: `nhost://${id}`,
+    logo_url: id,
   });
   expect(cache.getQueryData(detail)).toMatchObject({
     claimed: false,

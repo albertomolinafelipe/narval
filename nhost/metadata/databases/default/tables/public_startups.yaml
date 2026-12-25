@@ -50,16 +50,14 @@ select_permissions:
         - video_url
         - milestones
         - website
-        - logo_url
+        - media
         - stage
         - industry
         - team_size
         - location
         - founded_year
         - tech_stack
-        - banner_image
         - product_links
-        - gallery
         - product_status
         - features
         - founders
@@ -99,16 +97,14 @@ select_permissions:
         - video_url
         - milestones
         - website
-        - logo_url
+        - media
         - stage
         - industry
         - team_size
         - location
         - founded_year
         - tech_stack
-        - banner_image
         - product_links
-        - gallery
         - product_status
         - features
         - founders
@@ -181,9 +177,7 @@ update_permissions:
         - contact_funding
         - contact_talent
         - profile_setup
-        - logo_url
-        - banner_image
-        - gallery
+        - media
         - founders
       filter:
         _or:

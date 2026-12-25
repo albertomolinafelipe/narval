@@ -59,10 +59,14 @@ async function create(client, name) {
   assert(profile.claimed && !profile.profile_setup);
   return profile.id;
 }
-async function upload(client) {
-  const image = new File([readFileSync("public/logo.jpeg")], "test.jpg", {
-    type: "image/jpeg",
-  });
+async function upload(client, startupId) {
+  const image = new File(
+    [readFileSync("public/logo.jpeg")],
+    `${startupId}.jpg`,
+    {
+      type: "image/jpeg",
+    },
+  );
   const { body } = await client.storage.uploadFiles({
     "bucket-id": "profiles",
     "file[]": [image],
@@ -71,11 +75,14 @@ async function upload(client) {
   files.push(id);
   return id;
 }
+function editVariables(id, { media, ...patch }) {
+  return { id, patch, ...(media && { append: { media } }) };
+}
 async function edit(client, id, patch) {
   const { update_startups_by_pk: updated } = await query(
     client,
     EditProfileDocument,
-    { id, patch },
+    editVariables(id, patch),
   );
   return updated;
 }
@@ -93,11 +100,26 @@ async function check() {
     `{startups(where:{id:{_eq:"${id}"}}){id}}`,
   );
   assert.equal(startups.length, 0);
-  await assert.rejects(upload(other));
-  const image = await upload(owner);
-  const ref = `nhost://${image}`;
+  await assert.rejects(upload(other, id));
+  await assert.rejects(upload(owner));
+  const image = await upload(owner, id);
+  const ref = image;
+  const empty = { logo: null, banner: null, gallery: [], founders: {} };
+  assert.deepEqual(mine.startups[0].media, empty);
+  for (const media of [
+    { logo: ref },
+    { ...empty, extra: null },
+    { ...empty, gallery: [null] },
+    { ...empty, founders: { [run]: ref } },
+  ])
+    await assert.rejects(
+      query(owner, EditProfileDocument, { id, patch: { media } }),
+    );
+  const person = { id: run, name: "Owner" };
+  await assert.rejects(edit(owner, id, { founders: [person, person] }));
   assert.equal(
-    (await edit(owner, id, { tagline: "Private", logo_url: ref })).logo_url,
+    (await edit(owner, id, { tagline: "Private", media: { logo: ref } })).media
+      .logo,
     ref,
   );
   assert.equal(
@@ -119,34 +141,47 @@ async function check() {
   assert(admin.getUserSession().user.roles.includes("narval_admin"));
   const directory = () => adminRequest(admin, AdminDirectoryDocument, {});
   assert(!(await directory()).startups.some((s) => s.id === id));
-  await create(other, run + "-other");
-  const otherImage = await upload(other);
-  await assert.rejects(
-    edit(owner, id, { banner_image: `nhost://${otherImage}` }),
-  );
+  const otherId = await create(other, run + "-other");
+  await assert.rejects(upload(other, id));
+  const otherImage = await upload(other, otherId);
+  await assert.rejects(edit(owner, id, { media: { banner: otherImage } }));
   await assert.rejects(
     edit(owner, id, { owner_id: other.getUserSession().user.id }),
   );
   await assert.rejects(edit(owner, id, { verified: true }));
   await assert.rejects(
-    edit(owner, id, { gallery: JSON.stringify(Array(5).fill(ref)) }),
+    edit(owner, id, { media: { gallery: Array(5).fill(ref) } }),
   );
   await edit(owner, id, {
     profile_setup: true,
-    gallery: JSON.stringify([ref]),
-    founders: [{ name: "Owner", photo_url: ref }],
+    media: { gallery: [ref], founders: { [run]: ref } },
+    founders: [person],
   });
   assert.equal(
     (await local("storage", "/files/" + image, undefined, false)).status,
     200,
   );
   assert.equal(await edit(other, id, { tagline: "Unauthorized" }), null);
-  await edit(owner, id, { logo_url: null, gallery: "[]" });
+  const remaining = await edit(owner, id, {
+    media: { logo: null, gallery: [] },
+  });
+  assert.deepEqual(remaining.media, { ...empty, founders: { [run]: ref } });
   assert.equal(
     (await local("storage", "/files/" + image, undefined, false)).status,
     200,
   );
-  await edit(owner, id, { founders: [] });
+  const { insert_startups_one: shell } = await graphql(
+    "mutation Shell($row:startups_insert_input!){insert_startups_one(object:$row){id}}",
+    {
+      row: {
+        name: run + "-shell",
+        owner_id: custodian,
+        profile_setup: true,
+        media: { ...empty, logo: ref },
+      },
+    },
+  );
+  await edit(owner, id, { founders: [], media: { founders: {} } });
   assert.equal(
     (await local("storage", "/files/" + image, undefined, false)).status,
     200,
@@ -171,22 +206,12 @@ async function check() {
   );
   const recipient = await account("recipient");
   const target = recipient.getUserSession().user.id;
-  const { insert_startups_one: shell } = await graphql(
-    "mutation Shell($row:startups_insert_input!){insert_startups_one(object:$row){id}}",
-    {
-      row: {
-        name: run + "-shell",
-        owner_id: custodian,
-        profile_setup: true,
-        logo_url: ref,
-      },
-    },
-  );
   const editShell = async (client, patch) => {
-    const result = await query(client, EditUnclaimedDocument, {
-      id: shell.id,
-      patch,
-    });
+    const result = await query(
+      client,
+      EditUnclaimedDocument,
+      editVariables(shell.id, patch),
+    );
     return result.update_startups.returning;
   };
   // No personal startup is needed. A second admin can edit but not transfer.
@@ -200,7 +225,7 @@ async function check() {
   assert.equal(changed.tagline, "Admin edit");
   assert.equal(changed.owner_id, custodian);
   assert.equal(changed.claimed, false);
-  const adminImage = await upload(admin);
+  const adminImage = await upload(admin, shell.id);
   const secondId = other.getUserSession().user.id;
   const { insertAuthUserRole: grant } = await graphql(
     'mutation Grant($id:uuid!){insertAuthUserRole(object:{userId:$id,role:"narval_admin"}){id}}',
@@ -216,14 +241,14 @@ async function check() {
     ).transfer_startup,
     [],
   );
-  await assert.rejects(
-    editShell(other, { banner_image: "nhost://" + adminImage }),
-  );
+  await assert.rejects(editShell(other, { media: { banner: adminImage } }));
+  await assert.rejects(editShell(other, { media: { banner: otherImage } }));
+  const scoped = await upload(other, shell.id);
   const [withImage] = await editShell(other, {
-    banner_image: "nhost://" + otherImage,
+    media: { banner: scoped },
   });
-  assert.equal(withImage.banner_image, "nhost://" + otherImage);
-  assert.equal(withImage.logo_url, ref);
+  assert.equal(withImage.media.banner, scoped);
+  assert.equal(withImage.media.logo, ref);
   assert.equal(withImage.owner_id, custodian);
   await graphql("mutation Revoke($id:uuid!){deleteAuthUserRole(id:$id){id}}", {
     id: grant.id,
@@ -244,9 +269,22 @@ async function check() {
   assert.equal(await edit(admin, shell.id, { tagline: "Transferred" }), null);
   assert.deepEqual((await transfer(shell.id, custodian)).transfer_startup, []);
   assert.equal(
-    (await edit(recipient, shell.id, { gallery: "[]" })).logo_url,
+    (await edit(recipient, shell.id, { media: { gallery: [] } })).media.logo,
     ref,
   );
+  const exists = async (id) =>
+    !!(await graphql("query File($id:uuid!){file(id:$id){id}}", { id })).file;
+  const replacement = await upload(recipient, shell.id);
+  await edit(recipient, shell.id, { media: { banner: replacement } });
+  assert.equal(await exists(scoped), false);
+  assert.equal(await exists(image), true);
+  await graphql(
+    "mutation Remove($id:uuid!){delete_startups_by_pk(id:$id){id}}",
+    { id: shell.id },
+  );
+  for (const file of [image, replacement, adminImage])
+    assert.equal(await exists(file), false);
+  assert.equal(await exists(otherImage), true);
   console.log(
     "Owner isolation, public photos, admin permissions, verification and transfer passed",
   );
@@ -266,10 +304,10 @@ try {
   );
   process.exitCode = 1;
 } finally {
-  for (const id of files)
-    await local("storage", "/files/" + id, undefined, true, "DELETE");
   await graphql(
     `mutation Clean($emails:[citext!]!) {delete_startups(where:{name:{_like:"${run}%"}}){affected_rows} deleteUsers(where:{email:{_in:$emails}}){affected_rows}}`,
     { emails },
   );
+  for (const id of files)
+    await local("storage", "/files/" + id, undefined, true, "DELETE");
 }

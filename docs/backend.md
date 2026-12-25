@@ -18,7 +18,8 @@ uses these relations; Nhost manages the underlying Auth and Storage schemas.
 | `public.favorites` | Primary key `(user_id, startup_id)` → user and startup | Private bookmark. The user can add or remove it. |
 | `public.boosts` | Same composite key, plus `expires_at` | One active boost per pair. A trigger removes an expired pair before a repeat insert. |
 | `public.boost_counts` | View grouped by `startup_id` | Public active totals for published startups. Hasura exposes `startup.boost_count.total`; a missing count means zero. |
-| `storage.files` | UUID `id` in bucket `profiles` | Referenced by profile fields, not by a join table. See [media format](storage.md). |
+| `storage.files` | UUID `id` in bucket `profiles` | Public JPEGs. See [media format](storage.md). |
+| `public.startup_assets` | `(startup_id, file_id)` → startup and file | Internal index of pending and attached uploads, not exposed to Hasura roles. |
 
 Hasura supplies the user ID for favorites and boosts. Inserts require a published
 startup; users can read only their own entries for published startups, and only
@@ -32,7 +33,8 @@ monthly awards table; the website ranks current boosts.
   `updated_at`. Neither a matching name nor a URL grants ownership.
 - `stage`, `industry` and `current_round` have SQL checks. Keep them aligned with
   [web enums](../web/src/lib/enums.ts). `team_size` and `founded_year` are integers.
-- `founders` is a JSONB array. `gallery`, `features`, `milestones` and `product_links`
+- `founders` is a JSONB array with stable IDs. `media` is a [JSONB object](storage.md)
+  with all profile file references. `features`, `milestones` and `product_links`
   are **text containing JSON**, not JSONB. Use the [profile schema](../web/src/lib/startup/profile.ts)
   and [structured field parsers](../web/src/lib/startup/structured.ts) for conversions.
 - Fundraising (`is_raising`, round, ask and use), hiring (`is_hiring`, `open_roles`),
@@ -77,7 +79,7 @@ the count view excludes expired boosts and unpublished startups.
 3. Run `make migrate` on the local branch, then `make generate`. Check both
    application schemas and commit the generated TypeScript, not schema snapshots.
 4. Run `make test-editor` with local Mailhog. It uses disposable OTP users to
-   check draft isolation, public photos, blocked owner updates, role spoofing,
+   check draft isolation, startup-scoped uploads, shared file cleanup, owner restrictions,
    badge reset and one-time transfers. It removes its fixtures. Repeated runs
    can hit local OTP limits; let them reset rather than raising hosted limits.
 5. Rehearse down/up in a disposable local database. A rollback of the admin

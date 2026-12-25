@@ -55,12 +55,14 @@ function Photo({
 
 /** Owner-only photo overlay: hover → blur + pencil/trash → pick → crop 3:4 → upload. */
 function EditablePhoto({
+  startupId,
   name,
   url,
   onChange,
 }: {
   name: string;
   url?: string;
+  startupId: string;
   onChange: (url: string) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -81,7 +83,7 @@ function EditablePhoto({
   const onCropComplete = async (blob: Blob) => {
     setBusy(true);
     try {
-      onChange(await uploadProfileImage(blob));
+      onChange(await uploadProfileImage(startupId, blob));
       closeCropper();
     } catch {
       toast.error("Could not upload the founder photo");
@@ -175,8 +177,8 @@ export function FoundersSection({ startup }: { startup: Startup }) {
     return (
       <ProfileCard title="Founders" icon={<Users size={17} />}>
         <ul className="flex flex-col gap-3">
-          {founders.map((f, i) => (
-            <li key={i} className="flex items-center gap-3">
+          {founders.map((f) => (
+            <li key={f.id} className="flex items-center gap-3">
               <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full">
                 <Photo name={f.name} url={f.photo_url} square />
               </span>
@@ -212,7 +214,8 @@ export function FoundersSection({ startup }: { startup: Startup }) {
     setDraft((d) => d.map((f, j) => (j === i ? { ...f, ...patch } : f)));
   const addRow = () => {
     if (atLimit) return;
-    setDraft((d) => [...d, { name: "", linkedin: "", photo_url: "" }]);
+    const id = crypto.randomUUID();
+    setDraft((d) => [...d, { id, name: "", linkedin: "", photo_url: "" }]);
   };
   const removeRow = (i: number) => setDraft((d) => d.filter((_, j) => j !== i));
 
@@ -220,9 +223,10 @@ export function FoundersSection({ startup }: { startup: Startup }) {
     <Section title="Founders">
       <div className="grid grid-cols-2 gap-5 md:grid-cols-[repeat(auto-fill,minmax(160px,200px))]">
         {draft.map((f, i) => (
-          <div key={i} className="flex min-w-0 flex-col gap-2">
+          <div key={f.id} className="flex min-w-0 flex-col gap-2">
             <div className="relative">
               <EditablePhoto
+                startupId={startup.id}
                 name={f.name}
                 url={f.photo_url}
                 onChange={(url) => setRow(i, { photo_url: url })}

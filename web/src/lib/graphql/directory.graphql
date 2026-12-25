@@ -22,16 +22,14 @@ fragment ProfileFields on startups {
   video_url
   milestones
   website
-  logo_url
+  media
   stage
   industry
   team_size
   location
   founded_year
   tech_stack
-  banner_image
   product_links
-  gallery
   product_status
   features
   founders

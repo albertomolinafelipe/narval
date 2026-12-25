@@ -4,6 +4,8 @@ A PR targets protected `main`. Merging starts two independent deployments.
 There is no release tag. Keep changes compatible during rollout and verify
 both sides before [importing data](import.md).
 
+**Media cutover (1780000000007):** before merging, follow the [one-time preparation](storage.md#rollout). Schedule maintenance until both deployments are verified; the old and new GraphQL fields are incompatible.
+
 ## What ships where
 
 | Change | Deployment path | Verify |
