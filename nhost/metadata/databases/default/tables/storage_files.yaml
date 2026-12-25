@@ -56,15 +56,25 @@ insert_permissions:
   - role: user
     permission:
       check:
-        _exists:
-          _table:
-            name: startups
-            schema: public
-          _where:
-            claimed:
-              _eq: true
-            owner_id:
-              _eq: X-Hasura-User-Id
+        _or:
+          - _exists:
+              _table:
+                name: startups
+                schema: public
+              _where:
+                claimed:
+                  _eq: true
+                owner_id:
+                  _eq: X-Hasura-User-Id
+          - _exists:
+              _table:
+                name: user_roles
+                schema: auth
+              _where:
+                role:
+                  _eq: narval_admin
+                user_id:
+                  _eq: X-Hasura-User-Id
         bucket_id:
           _eq: profiles
         mime_type:

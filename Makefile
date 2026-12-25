@@ -1,7 +1,15 @@
 NHOST ?= nhost
 .PHONY: test-editor dev backend install test lint lint-check build image stop migrate recover-media import-local format generate typecheck test-local
+# Explicit runtime URLs take precedence over Next's ignored .env files.
+.PHONY: dev-local
 dev:
-	cd web && npm run dev
+	cd web && NHOST_AUTH_URL=https://mecxifmqshzzpwiojkwr.auth.eu-central-1.nhost.run/v1 \
+	  NHOST_GRAPHQL_URL=https://mecxifmqshzzpwiojkwr.graphql.eu-central-1.nhost.run/v1 \
+	  NHOST_STORAGE_URL=https://mecxifmqshzzpwiojkwr.storage.eu-central-1.nhost.run/v1 npm run dev
+dev-local:
+	cd web && NHOST_AUTH_URL=http://local.auth.local.nhost.run:1337/v1 \
+	  NHOST_GRAPHQL_URL=http://local.graphql.local.nhost.run:1337/v1 \
+	  NHOST_STORAGE_URL=http://local.storage.local.nhost.run:1337/v1 npm run dev
 backend:
 	$(NHOST) up --disable-tls --http-port 1337 --postgres-port 55432 --down-on-error
 install:

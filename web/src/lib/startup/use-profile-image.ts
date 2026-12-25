@@ -2,10 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { serviceUrls } from "../nhost-config";
-import { mediaResolver } from "./media";
+import { mediaResolver, profileFileId } from "./media";
 
 export function useProfileImage(reference?: string) {
-  const local = reference?.startsWith("nhost://");
+  const local = profileFileId(reference);
   const { data } = useQuery({
     queryKey: ["service-urls"],
     queryFn: serviceUrls,

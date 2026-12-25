@@ -1,4 +1,14 @@
+import type { Metadata } from "next";
 import AppHeader from "@/app/_components/layout/app-header";
+
+export const metadata: Metadata = {
+  title: "Investors",
+  description: "Investor profiles on Narval.",
+  openGraph: {
+    title: "Investors · Narval",
+    description: "Investor profiles on Narval.",
+  },
+};
 
 export default function InvestorsPage() {
   return (

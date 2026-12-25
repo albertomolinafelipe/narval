@@ -1,19 +1,34 @@
 # Narval — agent guide
 
-Read `README.md` for the migration status and developer commands. Work in small,
-testable slices and pause for manual verification after each slice.
+Start with [setup and commands](README.md) and the [system map](docs/README.md).
+Work from the repository root in small, testable slices. Pause for manual
+verification after each slice.
 
-- `nhost/` is the backend. Maintain SQL up/down migrations and Hasura
-  metadata together. Grant only necessary row and column permissions. Completed
-  shells (`profile_setup = true`) are public even if unclaimed. Never expose
-  credentials or claim tokens. Do not link, restore backups or deploy without approval.
-- `web/` is a provider-independent Next.js application. Use the root Makefile.
-  Run `make generate` after schema or operation changes. Public reads use `src/lib/api/startups.ts`.
-  Startup types and validation live in `src/lib/startup/profile.ts`. Never hand-edit generated GraphQL files.
-  Owner operations use `src/lib/graphql/editor.ts` and `owned-profile.ts`; never put
-  draft data into public query caches. Use `make test-editor` for local permission checks.
-  Replace remaining operations with Nhost equivalents as features migrate.
-- Keep shared startup display logic in `src/lib/startup/`, list filters in
-  `constraints.ts`, and use existing token-based UI components. Add focused tests
-  for logic changes. Run `make lint-check test build` before release.
-- No production data, local env files, backups, or `.secrets` in Git or Docker images.
+**`make dev` connects to live Nhost**, including Auth, database and uploads.
+Check `/api/nhost` before investigating missing data. For isolated writes use
+`make backend` and `make dev-local` in separate terminals. Never link a project,
+restore backups, modify hosted data or deploy without explicit approval.
+
+## Where to work
+
+- [Website](docs/frontend.md): Next.js App Router in `web/src/app/`. Reuse
+  `web/src/components/ui/` and CSS tokens. Keep shared startup display logic in
+  `web/src/lib/startup/`, filters in `constraints.ts` and validation in `profile.ts`.
+  Public reads go through `web/src/lib/api/startups.ts`; owner operations use
+  `web/src/lib/graphql/editor.ts` and `owned-profile.ts`. Never put draft data
+  into public caches.
+- [Data model and permissions](docs/backend.md): change SQL up/down migrations
+  and Hasura metadata together. Grant only necessary rows and columns. Published
+  profiles are public even if unclaimed; [transfer](docs/admin.md) is separate
+  from publication. [Profile uploads](docs/storage.md) are public even for drafts.
+- [Deployment](docs/deployments.md): merging to `main` can deploy both the
+  Cloudflare Worker and the Nhost backend independently. Do not assume order.
+  Keep secrets, claim tokens, production data, local env files and backups out
+  of Git, Docker images, browser code and logs.
+
+## Checks
+
+Add focused tests for logic changes. After schema or operation changes run
+`make generate` against local Nhost; never hand-edit generated GraphQL files.
+Use `make test-editor` for local permissions. Before release run
+`make lint-check typecheck test build` and `make worker-check` for Workers.

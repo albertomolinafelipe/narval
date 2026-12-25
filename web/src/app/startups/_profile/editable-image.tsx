@@ -101,6 +101,13 @@ export function EditableImage({
     }
   };
 
+  // The hero content sits above the banner. Only the corner controls should
+  // receive clicks over that content, not a full-size hover scrim.
+  const overlay =
+    kind === "banner"
+      ? "bottom-3 right-4 z-10"
+      : `inset-0 bg-black/25 transition-opacity md:bg-black/40 md:backdrop-blur-sm ${busy ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"}`;
+
   return (
     <>
       {showChange && (
@@ -115,15 +122,8 @@ export function EditableImage({
       <div className={`group ${wrapperClass}`}>
         {children}
 
-        {/* Hover scrim + actions. Always rendered for the owner; revealed on hover
-            (or while busy) so the spinner stays visible during the request.
-            Icon-only buttons so they fit even on a small logo. */}
         <div
-          className={`absolute inset-0 flex items-center justify-center gap-1.5 bg-black/25 transition-opacity md:bg-black/40 md:backdrop-blur-sm ${
-            busy
-              ? "opacity-100"
-              : "opacity-100 md:opacity-0 md:group-hover:opacity-100"
-          }`}
+          className={`absolute flex items-center justify-center gap-1.5 ${overlay}`}
         >
           {busy ? (
             <Loader2 size={18} className="animate-spin text-white" />

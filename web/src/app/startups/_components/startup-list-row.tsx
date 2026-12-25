@@ -1,9 +1,10 @@
-import { Globe, BadgeCheck } from "lucide-react";
+import { Globe, ChevronRight } from "lucide-react";
 import { SiAppstore, SiGoogleplay } from "react-icons/si";
 import type { Startup } from "@/lib/startup/profile";
 import { Avatar } from "@/app/_components/shared/list-panel";
-import { InstagramGradientIcon } from "@/app/_components/shared/instagram-icon";
+import { StartupName } from "@/app/_components/shared/startup-name";
 import { BoostCounter } from "@/app/_components/shared/boost-counter";
+import { StatusPills } from "@/app/_components/shared/status-pills";
 import { parseProductLinks } from "@/lib/startup/structured";
 
 interface Props {
@@ -11,7 +12,94 @@ interface Props {
   /** Detailed view — shows metadata columns and platform icons. */
   expanded: boolean;
   selected: boolean;
+  /** Position in the list, used to stagger the entrance. */
+  index?: number;
+  /** Only the list's first paint animates — see the caller for why. */
+  animate?: boolean;
+  /** Arrived since the reader was last here. */
+  isNew?: boolean;
   onClick: () => void;
+}
+
+/** Past this many rows the stagger would out-run the reader's attention. */
+const MAX_STAGGERED = 12;
+
+/**
+ * Everything a row shows about a startup: boost count, logo, name and tagline.
+ *
+ * Shared with the inline preview's header, which is the same row with the
+ * detail dropped open underneath it. Keeping one copy is what makes closing
+ * the preview look still — when the two drifted apart, the row that came back
+ * was a different height with different type, so the whole list jumped.
+ */
+export function StartupRowContent({
+  startup: s,
+  expanded = false,
+  isNew = false,
+}: {
+  startup: Startup;
+  /** Detailed view — the tagline truncates to one line so columns stay aligned. */
+  expanded?: boolean;
+  /** Arrived since the reader was last here. */
+  isNew?: boolean;
+}) {
+  const tagline = s.tagline || s.description;
+
+  return (
+    <>
+      <div className="shrink-0">
+        <BoostCounter startup={s} />
+      </div>
+
+      <div className="shrink-0 transition-transform duration-300 ease-out group-hover:scale-[1.06]">
+        <Avatar entity={s} size={12} />
+      </div>
+
+      {/* Name + tagline — fills the space, pushing detail columns to the right */}
+      <div className="min-w-0 flex-1">
+        {/* Wraps rather than truncates: the name is the one thing that can't
+            lose its width to a pill on a narrow screen. */}
+        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+          <span className="flex min-w-0 items-center gap-1">
+            {isNew && (
+              <span
+                title="New since your last visit"
+                className="mr-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand"
+              >
+                <span className="sr-only">New since your last visit</span>
+              </span>
+            )}
+            <StartupName
+              startup={s}
+              size={14}
+              className="text-[0.9375rem] font-semibold tracking-[-0.01em] text-text"
+            />
+          </span>
+          <StatusPills startup={s} />
+        </div>
+
+        {s.verified
+          ? s.website && (
+              <p className="truncate text-xs text-text-muted">{s.website}</p>
+            )
+          : s.contact_general && (
+              <p className="truncate text-xs text-text-muted">
+                {s.contact_general}
+              </p>
+            )}
+
+        {tagline && (
+          <p
+            className={`mt-1 text-xs leading-relaxed text-text-subtle ${
+              expanded ? "truncate" : "line-clamp-2"
+            }`}
+          >
+            {tagline}
+          </p>
+        )}
+      </div>
+    </>
+  );
 }
 
 /** A single row in the startups list (list view). */
@@ -19,55 +107,46 @@ export function StartupListRow({
   startup: s,
   expanded,
   selected,
+  index = 0,
+  animate = false,
+  isNew = false,
   onClick,
 }: Props) {
   const links = expanded ? parseProductLinks(s.product_links) : {};
 
+  // The after: hairline is inset, the way a grouped list separates its rows.
   return (
-    <li className="border-b border-border last:border-b-0">
+    <li
+      className={`relative after:pointer-events-none after:absolute after:bottom-0 after:left-4 after:right-4 after:h-px after:bg-border/50 last:after:hidden ${
+        animate ? "row-enter" : ""
+      }`}
+      style={
+        animate
+          ? { animationDelay: `${Math.min(index, MAX_STAGGERED) * 35}ms` }
+          : undefined
+      }
+    >
       <button
         type="button"
         onClick={onClick}
         aria-pressed={selected}
-        className={`flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-bg-subtle ${
-          s.has_boosted ? "bg-brand-subtle/10" : ""
-        } ${selected ? "bg-bg-subtle" : ""}`}
+        className={`group relative flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors duration-200 ${
+          selected
+            ? "bg-brand-subtle/40"
+            : s.has_boosted
+              ? "bg-brand-subtle/10 hover:bg-bg-subtle/70"
+              : "hover:bg-bg-subtle/70"
+        }`}
       >
-        <div className="shrink-0">
-          <BoostCounter startup={s} />
-        </div>
-        <Avatar entity={s} size={12} />
+        {/* Selection reads as a marker in the margin, not a filled row */}
+        <span
+          aria-hidden
+          className={`absolute bottom-2.5 left-0 top-2.5 w-[3px] rounded-r-full bg-brand transition-opacity duration-200 ${
+            selected ? "opacity-100" : "opacity-0"
+          }`}
+        />
 
-        {/* Name + tagline — fills the space, pushing detail columns to the right */}
-        <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1 text-sm font-medium text-text">
-            <span className="truncate">{s.name}</span>
-            {s.verified && (
-              <BadgeCheck size={13} className="shrink-0 text-brand" />
-            )}
-            {s.instagram_verified && (
-              <InstagramGradientIcon size={13} className="shrink-0" />
-            )}
-          </p>
-          {s.verified
-            ? s.website && (
-                <p className="truncate text-xs text-text-muted">{s.website}</p>
-              )
-            : s.contact_general && (
-                <p className="truncate text-xs text-text-muted">
-                  {s.contact_general}
-                </p>
-              )}
-          {(s.tagline || s.description) && (
-            <p
-              className={`mt-1 text-xs text-text-subtle max-md:hidden ${
-                expanded ? "truncate" : "line-clamp-2"
-              }`}
-            >
-              {s.tagline ?? s.description}
-            </p>
-          )}
-        </div>
+        <StartupRowContent startup={s} expanded={expanded} isNew={isNew} />
 
         {/* Metadata columns — only when expanded */}
         {expanded && (
@@ -96,6 +175,13 @@ export function StartupListRow({
             {links.android && <SiGoogleplay size={15} />}
           </div>
         )}
+
+        {/* The affordance appears on approach instead of sitting on every row */}
+        <ChevronRight
+          size={16}
+          aria-hidden
+          className="shrink-0 text-text-subtle opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100 max-md:hidden"
+        />
       </button>
     </li>
   );

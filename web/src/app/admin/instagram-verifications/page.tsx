@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { refreshPublishedProfile } from "@/lib/api/use-startups-query";
 import { getNhost } from "@/lib/nhost";
+import { startupEditPath } from "@/lib/startup-url";
 import { useUser } from "@/lib/user";
 import { adminRequest } from "@/lib/graphql/admin";
 import {
@@ -56,7 +57,7 @@ function Actions({ startup, userId }: { startup: Startup; userId: string }) {
       ),
     onSettled: async () => {
       await Promise.all(
-        ["admin-directory", "owned-profile"].map((key) =>
+        ["admin-directory", "owned-profile", "unclaimed-editor"].map((key) =>
           cache.invalidateQueries({ queryKey: [key] }),
         ),
       );
@@ -64,12 +65,21 @@ function Actions({ startup, userId }: { startup: Startup; userId: string }) {
   });
   return (
     <li className="space-y-3 border-b border-border py-5">
-      <Link
-        href={`/startups/in/${id}`}
-        className="font-semibold hover:text-brand"
-      >
-        {name}
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          href={`/startups/in/${id}`}
+          className="font-semibold hover:text-brand"
+        >
+          {name}
+        </Link>
+        {!startup.claimed && (
+          <Button asChild size="sm" variant="outline">
+            <Link href={startupEditPath(startup)} aria-label={`Edit ${name}`}>
+              Edit
+            </Link>
+          </Button>
+        )}
+      </div>
       {instagram && (handle || verified) && (
         <div className="flex items-center gap-3">
           {handle && (
@@ -163,8 +173,10 @@ export default function AdminPage() {
       ) : (
         <>
           <p className="text-sm text-text-muted">
-            Verify Instagram ownership independently before granting a badge.
-            Transfers require a verified account without a claimed startup.
+            You can edit published, unclaimed profiles. Only their assigned
+            admin can transfer them. Verify Instagram ownership independently
+            before granting a badge. Transfers require a verified account
+            without a claimed startup.
           </p>
           <ul>
             {directory.data.startups.map((startup) => (

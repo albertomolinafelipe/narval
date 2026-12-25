@@ -5,19 +5,64 @@ applies the [table permissions](../nhost/metadata/databases/default/tables/).
 Postgres enforces constraints and triggers even outside the UI. No separate
 application server is needed.
 
+## Data model
+
+The schema is the result of applying [SQL migrations](../nhost/migrations/default/)
+in order, not a legacy dump or a generated GraphQL snapshot. The application
+uses these relations; Nhost manages the underlying Auth and Storage schemas.
+
+| Relation | Identity and relationships | Meaning |
+| --- | --- | --- |
+| `auth.users` | UUID `id`; roles in `auth.user_roles` | OTP account, not a public directory profile. |
+| `public.startups` | UUID `id`; unique `name`; nullable `owner_id → auth.users.id` | One row per startup. Claimed rows require an owner. A verified domain is unique among verified rows. |
+| `public.favorites` | Primary key `(user_id, startup_id)` → user and startup | Private bookmark. The user can add or remove it. |
+| `public.boosts` | Same composite key, plus `expires_at` | One active boost per pair. A trigger removes an expired pair before a repeat insert. |
+| `public.boost_counts` | View grouped by `startup_id` | Public active totals for published startups. Hasura exposes `startup.boost_count.total`; a missing count means zero. |
+| `storage.files` | UUID `id` in bucket `profiles` | Public JPEGs. See [media format](storage.md). |
+| `public.startup_assets` | `(startup_id, file_id)` → startup and file | Internal index of pending and attached uploads, not exposed to Hasura roles. |
+
+Hasura supplies the user ID for favorites and boosts. Inserts require a published
+startup; users can read only their own entries for published startups, and only
+active boosts. Both tables cascade on user or startup deletion. There is no
+monthly awards table; the website ranks current boosts.
+
+### Profile fields
+
+- `id` is stable. `website` is editable; only `verified` plus `verified_domain`
+  supplies a domain alias. `instagram_verified` is independent. Updates refresh
+  `updated_at`. Neither a matching name nor a URL grants ownership.
+- `stage`, `industry` and `current_round` have SQL checks. Keep them aligned with
+  [web enums](../web/src/lib/enums.ts). `team_size` and `founded_year` are integers.
+- `founders` is a JSONB array with stable IDs. `media` is a [JSONB object](storage.md)
+  with all profile file references. `features`, `milestones` and `product_links`
+  are **text containing JSON**, not JSONB. Use the [profile schema](../web/src/lib/startup/profile.ts)
+  and [structured field parsers](../web/src/lib/startup/structured.ts) for conversions.
+- Fundraising (`is_raising`, round, ask and use), hiring (`is_hiring`, `open_roles`),
+  contribution text and general, funding and talent contacts live on the profile.
+  `open_roles` is text: [role helpers](../web/src/lib/startup/roles.ts) read legacy
+  comma-separated titles and JSON arrays. The editor writes an encoded array of
+  objects with `title` and optional `area`, `commitment` and `place`. `funding_ask`
+  remains text: whole amounts display as euros; free-form asks are preserved.
+  Treat published contact fields and `owner_id` as public, not private account data.
+
 ## Startup lifecycle
 
 | State | Read access | Who can change it? |
 | --- | --- | --- |
 | Draft (`profile_setup=false`, `claimed=true`) | Its owner | Its owner |
 | Published, claimed | Everyone | Owner edits profile fields; admins can review Instagram |
-| Published, unclaimed | Everyone | Assigned admin can transfer; admins can review Instagram |
+| Published, unclaimed | Everyone | Admins can edit and review Instagram; only the assigned admin can transfer |
 
 `user` inserts a name. Hasura sets `owner_id` from the JWT and `claimed=true`.
 The partial unique index on claimed `owner_id` lets an account edit one claimed
 startup while holding multiple imported profiles for transfer. Publication and
 ownership are separate; an unclaimed listing isn't a draft. No public claim
 link or claim token is needed. See [administration](admin.md).
+
+The editor uses the default `user` role for both paths. The update filter checks
+claimed ownership or a published, unclaimed row plus a live `narval_admin`
+assignment in `auth.user_roles`. A post-update check keeps unclaimed rows public.
+The dedicated `narval_admin` operations remain separate for verification and transfer.
 
 Owners cannot update `owner_id`, `claimed` or verification fields. Changing
 Instagram clears its badge. Changing the website clears domain verification.
@@ -34,7 +79,7 @@ the count view excludes expired boosts and unpublished startups.
 3. Run `make migrate` on the local branch, then `make generate`. Check both
    application schemas and commit the generated TypeScript, not schema snapshots.
 4. Run `make test-editor` with local Mailhog. It uses disposable OTP users to
-   check draft isolation, public photos, blocked owner updates, role spoofing,
+   check draft isolation, startup-scoped uploads, shared file cleanup, owner restrictions,
    badge reset and one-time transfers. It removes its fixtures. Repeated runs
    can hit local OTP limits; let them reset rather than raising hosted limits.
 5. Rehearse down/up in a disposable local database. A rollback of the admin

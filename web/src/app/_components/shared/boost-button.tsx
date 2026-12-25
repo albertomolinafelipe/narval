@@ -36,18 +36,31 @@ export function BoostButton({
             variant={variant}
             size={isLarge ? "default" : "sm"}
             onClick={boost}
+            aria-label={tooltipContent}
             disabled={isPending}
-            className={`${isAnimating ? "boost-animate" : ""} ${
-              isPending ? "cursor-wait opacity-70" : ""
-            }`}
+            className={`relative overflow-visible ${
+              isAnimating ? "boost-animate" : ""
+            } ${isPending ? "cursor-wait opacity-70" : ""}`}
           >
+            {/* Leaves the button on press; purely decorative. */}
+            {isAnimating && (
+              <span
+                aria-hidden
+                className="boost-ring pointer-events-none absolute inset-0 rounded-[inherit] border-2 border-brand"
+              />
+            )}
             <Rocket
               size={iconSize}
               fill={boosted ? "currentColor" : "none"}
-              className={isPending ? "animate-pulse" : ""}
+              className={`${isAnimating ? "boost-pop" : ""} ${
+                isPending ? "animate-pulse" : ""
+              }`}
             />
-            {showCount && (
-              <span className="tabular-nums">{count > 0 ? count : ""}</span>
+            {showCount && count > 0 && (
+              // Keyed by the value so a new total replays its arrival.
+              <span key={count} className="boost-count tabular-nums">
+                {count}
+              </span>
             )}
           </Button>
         </Tooltip.Trigger>

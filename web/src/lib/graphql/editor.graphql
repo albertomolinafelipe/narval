@@ -13,8 +13,38 @@ mutation CreateProfile($name: String!) {
   }
 }
 
-mutation EditProfile($id: uuid!, $patch: startups_set_input!) {
-  update_startups_by_pk(pk_columns: { id: $id }, _set: $patch) {
+mutation EditProfile(
+  $id: uuid!
+  $patch: startups_set_input!
+  $append: startups_append_input = {}
+) {
+  update_startups_by_pk(
+    pk_columns: { id: $id }
+    _set: $patch
+    _append: $append
+  ) {
     ...ProfileFields
+  }
+}
+
+# A stale admin editor must not follow the row through a transfer, even if
+# the admin is the recipient and could now write through the owner editor.
+mutation EditUnclaimed(
+  $id: uuid!
+  $patch: startups_set_input!
+  $append: startups_append_input = {}
+) {
+  update_startups(
+    where: {
+      id: { _eq: $id }
+      claimed: { _eq: false }
+      profile_setup: { _eq: true }
+    }
+    _set: $patch
+    _append: $append
+  ) {
+    returning {
+      ...ProfileFields
+    }
   }
 }

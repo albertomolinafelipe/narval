@@ -58,3 +58,18 @@ export function normalizeToHandle(
 }
 
 const trim = (s: string) => s.replace(/^\/+|\/+$/g, "");
+
+/**
+ * The Instagram handle stored on a profile, bare and without the @. Stored
+ * values are full URLs, but a plain handle is what a DM shows as the sender,
+ * so that's the shape every reader needs.
+ */
+export function instagramHandle(instagram?: string | null): string | null {
+  if (!instagram) return null;
+  const { handle, error } = normalizeToHandle(
+    instagram,
+    "https://instagram.com/",
+  );
+  if (error || !handle) return null;
+  return handle.replace(/^@/, "").replace(/\/$/, "") || null;
+}

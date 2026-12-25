@@ -5,6 +5,7 @@ import { Check, X, Pencil } from "lucide-react";
 import * as Select from "@radix-ui/react-select";
 import type { StartupPatch } from "@/lib/startup/profile";
 import LocationInput from "@/app/_components/forms/location-input";
+import { SlideSwitch } from "@/components/ui/slide-switch";
 import { useProfileEdit } from "./edit-context";
 
 // Keys of the update request whose value matches V — lets each editor accept
@@ -484,5 +485,56 @@ export function EditableSelect({
         </Select.Content>
       </Select.Portal>
     </Select.Root>
+  );
+}
+
+interface EditableToggleProps {
+  field: "is_hiring" | "is_raising";
+  value: boolean;
+  label: string;
+  /** Sits under the label, explaining what turning this on does. */
+  hint?: string;
+}
+
+/**
+ * On/off editor for the flags a startup broadcasts (hiring, raising). Unlike
+ * the other editors it is owner-only with no viewer fallback: visitors are
+ * shown the consequences of the flag, never the switch itself.
+ */
+export function EditableToggle({
+  field,
+  value,
+  label,
+  hint,
+}: EditableToggleProps) {
+  const { isOwner, isSaving, save } = useProfileEdit();
+
+  if (!isOwner) return null;
+
+  return (
+    <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-bg-subtle/40 px-3 py-2.5">
+      <span className="min-w-0">
+        <span className="block text-sm font-medium text-text">{label}</span>
+        {hint && <span className="block text-xs text-text-muted">{hint}</span>}
+      </span>
+      <SlideSwitch
+        checked={value}
+        aria-label={label}
+        className={isSaving ? "pointer-events-none opacity-50" : undefined}
+        checkedClassName="bg-brand-subtle border-brand/40"
+        onCheckedChange={(next) =>
+          !isSaving &&
+          save({ [field]: next }).catch(() => {
+            /* context reports failures */
+          })
+        }
+      >
+        {value ? (
+          <Check size={14} className="text-brand" />
+        ) : (
+          <X size={14} className="text-text-subtle" />
+        )}
+      </SlideSwitch>
+    </div>
   );
 }

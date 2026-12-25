@@ -4,6 +4,7 @@ import { Hammer } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StartupListWindow } from "@/app/startup-list-window";
 import { WeeklyPickCard } from "@/app/weekly-pick-card";
+import { HomeCardGlow } from "@/app/home-card-glow";
 
 /**
  * Decorative floating cards in the side gutters of the home hero. Left: the top-
@@ -14,39 +15,39 @@ import { WeeklyPickCard } from "@/app/weekly-pick-card";
  */
 export function HomeWindows() {
   return (
-    <div className="pointer-events-none absolute inset-0 z-0 hidden justify-between px-[13%] lg:flex">
+    <div className="pointer-events-none absolute inset-0 z-0 hidden justify-between px-[clamp(2rem,calc(25vw-16rem),13%)] lg:flex">
       {/* Left — list window above "our pick", centered vertically */}
-      <div className="flex flex-col justify-center gap-8">
+      <div className="flex flex-col justify-center gap-8 [@media(max-height:650px)]:scale-85">
         <Link
           href="/startups"
           aria-label="Browse startups"
           className="pointer-events-auto transition hover:opacity-90"
           style={{ animation: "window-float-1 7s ease-in-out infinite" }}
         >
-          <StartupListWindow className="w-96" />
+          <StartupListWindow className="w-[min(23vw,24rem)]" />
         </Link>
         <WeeklyPickCard
-          className="w-96"
+          className="w-[min(23vw,24rem)]"
           style={{ animation: "window-float-2 11s ease-in-out infinite" }}
         />
       </div>
 
       {/* Right — map above coming soon */}
-      <div className="flex flex-col items-end justify-center gap-12">
+      <div className="flex flex-col items-end justify-center gap-8">
         <Link
-          href="/startups?view=map"
+          href="/map"
           aria-label="Open the startups map"
           className="pointer-events-auto mr-4 transition hover:opacity-90"
           style={{ animation: "window-float-1 9s ease-in-out infinite" }}
         >
-          <MapCard className="h-80 w-80" />
+          <MapCard className="size-[min(21vw,35vh,20rem)]" />
         </Link>
         <div
           aria-hidden
-          className="mr-12"
+          className="pointer-events-auto mr-8"
           style={{ animation: "window-float-2 10s ease-in-out infinite" }}
         >
-          <ComingSoonCard className="h-72 w-72" />
+          <ComingSoonCard className="size-[min(19vw,32vh,18rem)]" />
         </div>
       </div>
     </div>
@@ -56,22 +57,19 @@ export function HomeWindows() {
 /** "Coming soon" placeholder card. */
 function ComingSoonCard({ className }: { className?: string }) {
   return (
-    <div
-      className={cn(
-        "flex flex-col items-center justify-center gap-4 rounded-xl border border-border/60 bg-bg-raised/70 p-6 text-center shadow-xl backdrop-blur-sm",
-        className,
-      )}
-    >
-      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-bg-subtle text-text-muted">
-        <Hammer size={30} />
+    <HomeCardGlow className={className}>
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-bg-subtle text-text-muted">
+          <Hammer size={30} />
+        </div>
+        <div>
+          <p className="text-base font-semibold text-text">Coming soon</p>
+          <p className="mt-1 text-sm text-text-muted">
+            We are still working on everything
+          </p>
+        </div>
       </div>
-      <div>
-        <p className="text-base font-semibold text-text">Coming soon</p>
-        <p className="mt-1 text-sm text-text-muted">
-          We are still working on everything
-        </p>
-      </div>
-    </div>
+    </HomeCardGlow>
   );
 }
 
@@ -82,14 +80,16 @@ function MapCard({ className }: { className?: string }) {
       <p className="mb-1.5 px-1 text-xs font-semibold uppercase tracking-wider text-text-muted">
         Startups Map
       </p>
-      <div className="relative flex-1 overflow-hidden rounded-xl border border-border/60 shadow-xl">
-        <Image
-          src="/map.png"
-          alt="Map of startups"
-          fill
-          className="object-cover"
-        />
-      </div>
+      <HomeCardGlow className="flex-1">
+        <div className="relative flex-1">
+          <Image
+            src="/map.png"
+            alt="Map of startups"
+            fill
+            className="object-cover"
+          />
+        </div>
+      </HomeCardGlow>
     </div>
   );
 }

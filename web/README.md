@@ -1,4 +1,9 @@
 # Narval web
 
-Next.js with Node 24. Use this directory as the project root on a Next.js host.
-See the [repository guide](../README.md) for setup, checks and hosting.
+Next.js App Router on Cloudflare Workers with Nhost Auth, GraphQL and Storage.
+Use Node 24 and run the [root Makefile](../Makefile) from the repository root.
+`make dev` uses **live Nhost**; see [setup](../README.md) for isolated development.
+
+- [Routes, queries, caching and codegen](../docs/frontend.md)
+- [Data model and permissions](../docs/backend.md)
+- [Cloudflare and Nhost deployments](../docs/deployments.md)

@@ -33,3 +33,22 @@ export const FUNDING_ROUNDS = [
   "series-b",
   "bridge",
 ] as const;
+export const ROLE_AREAS = [
+  "engineering",
+  "design",
+  "growth",
+  "sales",
+  "operations",
+  "content",
+  "data",
+  "other",
+] as const;
+
+export const ROLE_COMMITMENTS = [
+  "full-time",
+  "part-time",
+  "internship",
+  "freelance",
+] as const;
+
+export const ROLE_PLACES = ["remote", "hybrid", "on-site"] as const;

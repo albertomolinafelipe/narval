@@ -7,12 +7,13 @@ import {
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { useUpdateStartupMutation } from "./editor";
-import { ownerKey } from "./owned-profile";
+import { EditUnclaimedDocument } from "./generated";
+import { ownerKey, unclaimedKey } from "./owned-profile";
 import { request } from "./request";
 
 vi.mock("../nhost", () => ({ getNhost: async () => ({}) }));
 vi.mock("../user/use-user", () => ({
-  useUser: () => ({ user: { id: "owner" } }),
+  useUser: () => ({ user: { id: "owner", is_admin: true } }),
 }));
 vi.mock("./request", () => ({ request: vi.fn() }));
 
@@ -24,11 +25,14 @@ const original = {
   owner_id: "owner",
   name: "Example",
   profile_setup: true,
+  claimed: true,
   created_at: "2026-01-01T12:00:00Z",
   tagline: "Old",
+  media: { logo: null, banner: null, gallery: [], founders: {} },
+  founders: [],
 };
 
-function editor(published = true) {
+function editor(published = true, unclaimed = false) {
   const cache = new QueryClient({
     defaultOptions: {
       queries: { staleTime: 30000, refetchOnMount: false, retry: false },
@@ -44,12 +48,17 @@ function editor(published = true) {
   const unsubscribe = observer.subscribe(() => {});
   const saved = {
     ...original,
+    ...(unclaimed && { claimed: false, owner_id: "another-admin" }),
     tagline: "New",
     profile_setup: published,
-    logo_url: `nhost://${id}`,
+    media: { ...original.media, logo: id },
   };
   vi.mocked(request).mockResolvedValue({
-    body: { data: { update_startups_by_pk: saved } },
+    body: {
+      data: unclaimed
+        ? { update_startups: { returning: [saved] } }
+        : { update_startups_by_pk: saved },
+    },
   } as Awaited<ReturnType<typeof request>>);
   vi.stubEnv("NHOST_GRAPHQL_URL", "https://example.test/graphql");
   vi.stubEnv("NHOST_STORAGE_URL", "https://example.test/storage");
@@ -57,11 +66,14 @@ function editor(published = true) {
     Response.json({ data: { startups: [saved] } }),
   );
   vi.stubGlobal("fetch", read);
-  const { result, unmount } = renderHook(() => useUpdateStartupMutation(id), {
-    wrapper: ({ children }) => (
-      <QueryClientProvider client={cache}>{children}</QueryClientProvider>
-    ),
-  });
+  const { result, unmount } = renderHook(
+    () => useUpdateStartupMutation(id, unclaimed),
+    {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={cache}>{children}</QueryClientProvider>
+      ),
+    },
+  );
   async function save() {
     await act(async () => {
       await result.current.mutateAsync({ tagline: "New" });
@@ -90,7 +102,7 @@ it("refreshes the disabled detail and inactive directory before save finishes", 
   expect(cache.getQueryData(list)).toMatchObject([fresh, { id: "other" }]);
   expect(cache.getQueryData(ownerKey("owner"))).toMatchObject({
     tagline: "New",
-    logo_url: `nhost://${id}`,
+    logo_url: id,
   });
 });
 
@@ -139,4 +151,26 @@ it("removes a private admin target without clearing unrelated startups", async (
   await refreshPublishedProfile(cache, id, "unknown");
   expect(cache.getQueryData(detail)).toBeUndefined();
   expect(cache.getQueryData(list)).toEqual([{ id: "other" }]);
+});
+
+it("stores unclaimed edits separately from both admins' personal profiles", async () => {
+  const { cache, save } = editor(true, true);
+  const personal = { ...original, id: "personal", profile_setup: false };
+  cache.setQueryData(ownerKey("owner"), personal);
+  await save();
+  expect(request).toHaveBeenCalledWith(
+    expect.anything(),
+    EditUnclaimedDocument,
+    { id, patch: { tagline: "New" } },
+  );
+  expect(cache.getQueryData(ownerKey("owner"))).toEqual(personal);
+  expect(cache.getQueryData(ownerKey("another-admin"))).toBeUndefined();
+  expect(cache.getQueryData(unclaimedKey("owner", id))).toMatchObject({
+    claimed: false,
+    logo_url: id,
+  });
+  expect(cache.getQueryData(detail)).toMatchObject({
+    claimed: false,
+    logo_url: `https://example.test/storage/files/${id}`,
+  });
 });

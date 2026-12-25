@@ -5,6 +5,7 @@ import Providers from "./_lib/providers";
 import UmamiAnalytics from "./_lib/umami-analytics";
 import SessionIdentifier from "./_lib/session-identifier";
 import { Toaster } from "sonner";
+import { SITE_DESCRIPTION, SITE_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({
@@ -12,9 +13,24 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
+const preview = {
   title: "Únete a Narval",
-  description: "Startup-investor discovery platform",
+  description: SITE_DESCRIPTION,
+  images: [SITE_IMAGE],
+};
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: { default: preview.title, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: {
+    ...preview,
+    type: "website",
+    siteName: SITE_NAME,
+    url: SITE_URL,
+  },
+  twitter: { ...preview, card: "summary_large_image" },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "32x32" },

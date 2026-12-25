@@ -6,6 +6,7 @@ import {
   TrendingUp,
   Clock,
   LayoutList,
+  LayoutGrid,
   SlidersHorizontal,
   MoreHorizontal,
 } from "lucide-react";
@@ -14,28 +15,32 @@ import { SlideSwitch } from "@/components/ui/slide-switch";
 import { ToggleButton } from "@/components/ui/toggle-button";
 import { Input } from "@/components/ui/input";
 
-export type View = "list" | "map";
 export type SortMode = "recent" | "trending";
+/** How the startups themselves are laid out, independent of the map panel. */
+export type Display = "list" | "grid";
 
 // Brand-filled active state shared by the on/off SlideSwitch toggles.
 const activeSwitch = "border-brand bg-brand hover:bg-brand-hover";
 
 // Pill treatment for the segmented sort control: fully rounded, softer border,
 // and a brand-filled active segment.
-const viewToggleBox =
-  "rounded-full border-border/60 bg-bg-subtle p-1 shadow-none";
+const viewToggleBox = "rounded-full border-border/60 bg-bg p-1 shadow-none";
 const viewToggleItem =
   "rounded-full px-3 py-1 data-[state=on]:bg-brand data-[state=on]:text-brand-fg data-[state=on]:shadow-sm";
 
 interface Props {
-  showMap: boolean;
-  onShowMapChange: (showMap: boolean) => void;
+  /** Omitted on the dedicated map page, where the toggle has nothing to switch. */
+  showMap?: boolean;
+  onShowMapChange?: (showMap: boolean) => void;
   showFavorites: boolean;
   onFavoritesToggle: () => void;
   sort: SortMode;
   onSortChange: (sort: SortMode) => void;
-  expanded: boolean;
-  onExpandedChange: (expanded: boolean) => void;
+  /** Omitted on the dedicated map page, where there is no list to expand. */
+  expanded?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
+  display?: Display;
+  onDisplayChange?: (display: Display) => void;
   query: string;
   onQueryChange: (query: string) => void;
   filtersOpen: boolean;
@@ -55,6 +60,8 @@ export function StartupsToolbar({
   onSortChange,
   expanded,
   onExpandedChange,
+  display,
+  onDisplayChange,
   query,
   onQueryChange,
   filtersOpen,
@@ -67,6 +74,30 @@ export function StartupsToolbar({
   // collapsible mobile row. Details is desktop-only and hides itself there.
   const controls = (
     <>
+      {onDisplayChange && (
+        <ToggleGroup
+          type="single"
+          value={display ?? "list"}
+          className={viewToggleBox}
+          onValueChange={(v) => v && onDisplayChange(v as Display)}
+        >
+          <ToggleGroupItem
+            value="list"
+            className={viewToggleItem}
+            aria-label="List view"
+          >
+            <LayoutList size={13} />
+          </ToggleGroupItem>
+          <ToggleGroupItem
+            value="grid"
+            className={viewToggleItem}
+            aria-label="Grid view"
+          >
+            <LayoutGrid size={13} />
+          </ToggleGroupItem>
+        </ToggleGroup>
+      )}
+
       <ToggleGroup
         type="single"
         value={sort}
@@ -95,35 +126,38 @@ export function StartupsToolbar({
         </SlideSwitch>
       </label>
 
-      <label className="flex items-center gap-2 max-md:hidden">
-        <span className="text-xs font-medium text-text-muted">Details</span>
-        <SlideSwitch
-          checked={expanded}
-          onCheckedChange={onExpandedChange}
-          checkedClassName={activeSwitch}
-          aria-label="Toggle detailed view"
-        >
-          <LayoutList size={13} />
-        </SlideSwitch>
-      </label>
+      {onExpandedChange && (
+        <label className="flex items-center gap-2 max-lg:hidden">
+          <span className="text-xs font-medium text-text-muted">Details</span>
+          <SlideSwitch
+            checked={expanded ?? false}
+            onCheckedChange={onExpandedChange}
+            checkedClassName={activeSwitch}
+            aria-label="Toggle detailed view"
+          >
+            <LayoutList size={13} />
+          </SlideSwitch>
+        </label>
+      )}
     </>
   );
 
   return (
     <div className="flex flex-col gap-2 pb-3">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 rounded-2xl border border-border/60 bg-bg-subtle/50 p-2">
         {/* Search fills the row; the buttons after it stay pinned to the right. */}
-        <div className="relative min-w-0 flex-1 md:w-56 md:flex-none">
+        <div className="relative min-w-0 flex-1 lg:max-w-56">
           <Search
-            size={13}
+            size={15}
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-subtle"
           />
           <Input
             type="search"
+            aria-label="Filter startups"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             placeholder="Filter startups…"
-            className="h-8 rounded-full border-border/60 bg-bg-subtle pl-9 pr-4 text-xs"
+            className="h-9 rounded-full border-border/60 bg-bg pl-9 pr-4 text-sm"
           />
         </div>
 
@@ -138,19 +172,21 @@ export function StartupsToolbar({
           <SlidersHorizontal size={13} />
         </ToggleButton>
 
-        <label className="flex shrink-0 items-center gap-2">
-          <span className="text-xs font-medium text-text-muted max-md:hidden">
-            Map
-          </span>
-          <SlideSwitch
-            checked={showMap}
-            onCheckedChange={onShowMapChange}
-            checkedClassName={activeSwitch}
-            aria-label="Toggle map"
-          >
-            <Map size={13} />
-          </SlideSwitch>
-        </label>
+        {onShowMapChange && (
+          <label className="flex shrink-0 items-center gap-2">
+            <span className="text-xs font-medium text-text-muted max-md:hidden">
+              Map
+            </span>
+            <SlideSwitch
+              checked={showMap ?? false}
+              onCheckedChange={onShowMapChange}
+              checkedClassName={activeSwitch}
+              aria-label="Toggle map"
+            >
+              <Map size={13} />
+            </SlideSwitch>
+          </label>
+        )}
 
         {/* Mobile-only: reveals the sort/favorites/details controls below. */}
         <ToggleButton
@@ -158,19 +194,20 @@ export function StartupsToolbar({
           onCheckedChange={setShowAdvanced}
           checkedClassName={activeSwitch}
           aria-label="More controls"
-          className="shrink-0 md:hidden"
+          className="shrink-0 lg:hidden"
         >
           <MoreHorizontal size={13} />
         </ToggleButton>
 
         {/* Desktop: controls inline; mobile hides them behind the filters button. */}
-        <div className="hidden shrink-0 items-center gap-2 md:flex">
+        <div className="hidden shrink-0 items-center gap-2 lg:flex">
+          <span aria-hidden className="mx-1 h-5 w-px bg-border/60" />
           {controls}
         </div>
       </div>
 
       {showAdvanced && (
-        <div className="flex flex-wrap items-center gap-2 md:hidden">
+        <div className="flex flex-wrap items-center gap-2 lg:hidden">
           {controls}
         </div>
       )}

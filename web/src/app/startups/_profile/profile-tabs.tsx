@@ -7,11 +7,12 @@ import { OverviewTab } from "./overview-tab";
 import { ProductTab } from "./product-tab";
 import { MetricsTab } from "./metrics-tab";
 import { ContributingTab, isContributingEmpty } from "./contributing-tab";
-import { EmptyState } from "./ui";
+import { OpportunitiesTab, isOpportunitiesEmpty } from "./opportunities-tab";
 
 import { hasProductContent } from "@/lib/startup/structured";
 
-type TabId = "overview" | "product" | "metrics" | "contributing" | "updates";
+type TabId =
+  "overview" | "product" | "metrics" | "contributing" | "opportunities";
 
 interface TabDef {
   id: TabId;
@@ -22,6 +23,12 @@ interface TabDef {
 
 const TABS: TabDef[] = [
   { id: "overview", label: "Overview", Panel: OverviewTab },
+  {
+    id: "opportunities",
+    label: "Opportunities",
+    Panel: OpportunitiesTab,
+    isEmpty: isOpportunitiesEmpty,
+  },
   {
     id: "product",
     label: "Product",
@@ -34,11 +41,6 @@ const TABS: TabDef[] = [
     label: "Contributing",
     Panel: ContributingTab,
     isEmpty: isContributingEmpty,
-  },
-  {
-    id: "updates",
-    label: "Updates",
-    Panel: () => <EmptyState title="Coming soon" hint="Roadmap and news." />,
   },
 ];
 
@@ -83,9 +85,25 @@ export function ProfileTabs({ startup }: { startup: Startup }) {
       {/* Keep the owner's unsaved inputs across tab switches, not across profiles. */}
       <div className="py-6" key={startup.id}>
         {visibleTabs.map(({ id, Panel }) =>
-          isOwner || active === id ? (
+          (isOwner && id !== "metrics") || active === id ? (
             <Activity key={id} mode={active === id ? "visible" : "hidden"}>
-              <Panel startup={startup} />
+              {id === "overview" ? (
+                <OverviewTab
+                  startup={startup}
+                  onSeeOpportunities={
+                    visibleTabs.some((tab) => tab.id === "opportunities")
+                      ? () => setActive("opportunities")
+                      : undefined
+                  }
+                  onSeeProduct={
+                    visibleTabs.some((tab) => tab.id === "product")
+                      ? () => setActive("product")
+                      : undefined
+                  }
+                />
+              ) : (
+                <Panel startup={startup} />
+              )}
             </Activity>
           ) : null,
         )}

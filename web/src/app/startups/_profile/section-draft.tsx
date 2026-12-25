@@ -15,9 +15,9 @@ interface Actions {
 // Follow the server value until the user edits. A background refresh or the
 // completion of an earlier save must not overwrite edits made in the meantime.
 export function useSectionDraft<T>(
-  field: "features" | "founders" | "milestones",
+  field: "features" | "founders" | "milestones" | "open_roles",
   saved: T,
-  clean: (value: T) => T,
+  encode: (value: T) => string,
 ) {
   const { isOwner, save } = useProfileEdit();
   const [edits, setEdits] = useState<T | null>(null);
@@ -25,9 +25,9 @@ export function useSectionDraft<T>(
   const draft = edits ?? saved;
   const setDraft = (update: (value: T) => T) =>
     setEdits((current) => update(current ?? saved));
-  const payload = JSON.stringify(clean(draft));
+  const payload = encode(draft);
   const actions: Actions = {
-    dirty: edits !== null && payload !== JSON.stringify(clean(saved)),
+    dirty: edits !== null && payload !== encode(saved),
     saving,
     onCancel: () => setEdits(null),
     onSave: async () => {

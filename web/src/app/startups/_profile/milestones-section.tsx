@@ -4,6 +4,7 @@ import { type ComponentType } from "react";
 import {
   Banknote,
   Check,
+  Flag,
   Link2,
   Package,
   Plus,
@@ -21,7 +22,7 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Section } from "./ui";
+import { ProfileCard } from "./ui";
 import { useSectionDraft, DraftActions } from "./section-draft";
 
 import {
@@ -78,16 +79,16 @@ export function MilestonesSection({ startup }: { startup: Startup }) {
   const { isOwner, draft, setDraft, actions } = useSectionDraft(
     "milestones",
     data,
-    clean,
+    (value) => JSON.stringify(clean(value)),
   );
 
   // Viewer: read-only timeline.
   if (!isOwner) {
     if (data.items.length === 0) return null;
     return (
-      <Section title="Milestones">
+      <ProfileCard title="Milestones" icon={<Flag size={17} />}>
         <Timeline data={data} />
-      </Section>
+      </ProfileCard>
     );
   }
 
@@ -117,7 +118,7 @@ export function MilestonesSection({ startup }: { startup: Startup }) {
     setDraft((d) => ({ ...d, achieved: d.achieved === i + 1 ? i : i + 1 }));
 
   return (
-    <Section title="Milestones">
+    <ProfileCard title="Milestones" icon={<Flag size={17} />}>
       <div className="flex flex-col gap-2">
         {draft.items.map((m, i) => {
           const done = i < draft.achieved;
@@ -238,7 +239,7 @@ export function MilestonesSection({ startup }: { startup: Startup }) {
       </div>
 
       <DraftActions {...actions} />
-    </Section>
+    </ProfileCard>
   );
 }
 

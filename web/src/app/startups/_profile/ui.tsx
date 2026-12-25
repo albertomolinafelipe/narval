@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 export function Section({
   title,
@@ -15,6 +16,52 @@ export function Section({
   return (
     <section className={wip ? "wip" : ""}>
       <SectionHeading>{title}</SectionHeading>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * A titled card. The profile is a long page of unrelated facts, and a card is
+ * what tells a reader where one subject ends and the next begins — a heading
+ * alone leaves them running together down the column.
+ *
+ * `tone="brand"` is for the one card that asks the reader to do something; more
+ * than one of those and none of them stands out.
+ */
+export function ProfileCard({
+  title,
+  icon,
+  tone = "plain",
+  className,
+  children,
+}: {
+  title?: string;
+  icon?: ReactNode;
+  tone?: "plain" | "brand";
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      className={cn(
+        "rounded-2xl border p-5",
+        tone === "brand"
+          ? "border-brand/25 bg-brand-subtle/40"
+          : "border-border/70 bg-bg shadow-sm",
+        className,
+      )}
+    >
+      {title && (
+        <h2 className="mb-4 flex items-center gap-2 text-[0.9375rem] font-semibold tracking-[-0.01em] text-text">
+          {icon && (
+            <span className="flex shrink-0 items-center text-brand">
+              {icon}
+            </span>
+          )}
+          {title}
+        </h2>
+      )}
       {children}
     </section>
   );

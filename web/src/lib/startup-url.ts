@@ -17,7 +17,7 @@ export function startupPath(startup: {
 }
 
 /**
- * Owner-only edit route. Editing is an internal action, always addressed by
+ * Owner and admin edit route. Editing is an internal action, always addressed by
  * UUID regardless of whether the startup has a verified public URL.
  */
 export function startupEditPath(startup: { id: string }): string {

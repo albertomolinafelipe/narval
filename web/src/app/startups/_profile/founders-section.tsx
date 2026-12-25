@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Plus, Trash2, Pencil, Loader2, X } from "lucide-react";
+import { Plus, Trash2, Pencil, Loader2, X, Users } from "lucide-react";
 import { SiLinkedin } from "react-icons/si";
 import ImageCropperModal from "@/app/_components/shared/image-cropper-modal";
 import PrefixInput from "@/app/_components/shared/prefix-input";
@@ -10,7 +10,7 @@ import { uploadProfileImage } from "@/lib/graphql/editor";
 import { useProfileImage } from "@/lib/startup/use-profile-image";
 import { toast } from "sonner";
 import type { Founder, Startup } from "@/lib/startup/profile";
-import { Section } from "./ui";
+import { ProfileCard, Section } from "./ui";
 import { useSectionDraft, DraftActions } from "./section-draft";
 
 const MAX_FOUNDERS = 5;
@@ -21,19 +21,31 @@ function linkedinHref(value: string): string {
   return value.startsWith("http") ? value : LINKEDIN_PREFIX + value;
 }
 
-/** 3:4 portrait photo with initial fallback. */
-function Photo({ name, url }: { name: string; url?: string }) {
+/** Portrait photo with initial fallback: 3:4 by default, square in a row. */
+function Photo({
+  name,
+  url,
+  square,
+}: {
+  name: string;
+  url?: string;
+  square?: boolean;
+}) {
   const src = useProfileImage(url);
   return (
     <div
-      className="relative w-full overflow-hidden rounded-lg bg-bg-subtle"
-      style={{ aspectRatio: "3/4" }}
+      className={`relative w-full overflow-hidden bg-bg-subtle ${
+        square ? "h-full" : "rounded-lg"
+      }`}
+      style={square ? undefined : { aspectRatio: "3/4" }}
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={name} className="h-full w-full object-cover" />
       ) : (
-        <span className="flex h-full w-full items-center justify-center text-3xl font-semibold text-brand">
+        <span
+          className={`flex h-full w-full items-center justify-center font-semibold text-brand ${square ? "text-sm" : "text-3xl"}`}
+        >
           {name.charAt(0).toUpperCase() || "?"}
         </span>
       )}
@@ -43,12 +55,14 @@ function Photo({ name, url }: { name: string; url?: string }) {
 
 /** Owner-only photo overlay: hover → blur + pencil/trash → pick → crop 3:4 → upload. */
 function EditablePhoto({
+  startupId,
   name,
   url,
   onChange,
 }: {
   name: string;
   url?: string;
+  startupId: string;
   onChange: (url: string) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -69,7 +83,7 @@ function EditablePhoto({
   const onCropComplete = async (blob: Blob) => {
     setBusy(true);
     try {
-      onChange(await uploadProfileImage(blob));
+      onChange(await uploadProfileImage(startupId, blob));
       closeCropper();
     } catch {
       toast.error("Could not upload the founder photo");
@@ -153,37 +167,40 @@ export function FoundersSection({ startup }: { startup: Startup }) {
   const { isOwner, draft, setDraft, actions } = useSectionDraft(
     "founders",
     founders,
-    clean,
+    (value) => JSON.stringify(clean(value)),
   );
   const [focusedRow, setFocusedRow] = useState<number | null>(null);
-  // Viewer: read-only grid.
+  // Viewer: a row per founder. Portraits at card width would be the biggest
+  // thing in the column, and a profile is about the company first.
   if (!isOwner) {
     if (founders.length === 0) return null;
     return (
-      <Section title="Founders">
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-[repeat(auto-fill,minmax(100px,130px))]">
-          {founders.map((f, i) => (
-            <div key={i} className="flex min-w-0 flex-col gap-2">
-              <Photo name={f.name} url={f.photo_url} />
-              <div>
-                <p className="break-words text-sm font-medium text-text">
-                  {f.name}
-                </p>
-                {f.linkedin && (
-                  <a
-                    href={linkedinHref(f.linkedin)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-text-muted transition hover:text-text"
-                  >
-                    <SiLinkedin size={12} /> LinkedIn
-                  </a>
-                )}
-              </div>
-            </div>
+      <ProfileCard title="Founders" icon={<Users size={17} />}>
+        <ul className="flex flex-col gap-3">
+          {founders.map((f) => (
+            <li key={f.id} className="flex items-center gap-3">
+              <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full">
+                <Photo name={f.name} url={f.photo_url} square />
+              </span>
+              <p className="min-w-0 flex-1 break-words text-sm font-medium text-text">
+                {f.name}
+              </p>
+              {f.linkedin && (
+                <a
+                  href={linkedinHref(f.linkedin)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${f.name} on LinkedIn`}
+                  title={`${f.name} on LinkedIn`}
+                  className="shrink-0 text-text-subtle transition hover:text-brand"
+                >
+                  <SiLinkedin size={18} />
+                </a>
+              )}
+            </li>
           ))}
-        </div>
-      </Section>
+        </ul>
+      </ProfileCard>
     );
   }
 
@@ -197,7 +214,8 @@ export function FoundersSection({ startup }: { startup: Startup }) {
     setDraft((d) => d.map((f, j) => (j === i ? { ...f, ...patch } : f)));
   const addRow = () => {
     if (atLimit) return;
-    setDraft((d) => [...d, { name: "", linkedin: "", photo_url: "" }]);
+    const id = crypto.randomUUID();
+    setDraft((d) => [...d, { id, name: "", linkedin: "", photo_url: "" }]);
   };
   const removeRow = (i: number) => setDraft((d) => d.filter((_, j) => j !== i));
 
@@ -205,9 +223,10 @@ export function FoundersSection({ startup }: { startup: Startup }) {
     <Section title="Founders">
       <div className="grid grid-cols-2 gap-5 md:grid-cols-[repeat(auto-fill,minmax(160px,200px))]">
         {draft.map((f, i) => (
-          <div key={i} className="flex min-w-0 flex-col gap-2">
+          <div key={f.id} className="flex min-w-0 flex-col gap-2">
             <div className="relative">
               <EditablePhoto
+                startupId={startup.id}
                 name={f.name}
                 url={f.photo_url}
                 onChange={(url) => setRow(i, { photo_url: url })}

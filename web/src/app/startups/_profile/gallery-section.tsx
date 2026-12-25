@@ -20,7 +20,7 @@ const MAX_SCREENSHOTS = 4;
 const ASPECT = 9 / 16;
 
 /** A single 9:16 screenshot frame — fills its grid cell. */
-function Frame({ url }: { url: string }) {
+export function ScreenshotFrame({ url }: { url: string }) {
   const src = useProfileImage(url);
   return (
     <div className="h-full w-full bg-bg-subtle" style={{ aspectRatio: "9/16" }}>
@@ -38,7 +38,7 @@ function Frame({ url }: { url: string }) {
  * Product screenshots gallery for the Product tab. Visitors see a row of
  * vertical screenshots (nothing when empty). The owner gets add (pick → crop
  * 9:16 → upload), delete and reorder; each change saves immediately by writing
- * the URL array back to the startup's gallery JSON field. Capped at 4.
+ * the file ID array back to the startup's gallery JSON field. Capped at 4.
  */
 export function GallerySection({ startup }: { startup: Startup }) {
   const { isOwner, save } = useProfileEdit();
@@ -79,7 +79,7 @@ export function GallerySection({ startup }: { startup: Startup }) {
   const onCropComplete = async (blob: Blob) => {
     setBusy(true);
     try {
-      const url = await uploadProfileImage(blob).catch((error) => {
+      const url = await uploadProfileImage(startup.id, blob).catch((error) => {
         toast.error("Could not upload the screenshot");
         throw error;
       });
@@ -106,7 +106,7 @@ export function GallerySection({ startup }: { startup: Startup }) {
     <Section title="Screenshots">
       {urls.length === 0 && (
         <p className="mb-3 text-xs text-text-subtle">
-          This tab won&apos;t be shown to visitors until you add screenshots.
+          Add screenshots to show a product preview on the Overview tab.
         </p>
       )}
       <input
@@ -130,7 +130,7 @@ export function GallerySection({ startup }: { startup: Startup }) {
                   showChange={false}
                   onDelete={() => removeAt(i)}
                 >
-                  <Frame url={url} />
+                  <ScreenshotFrame url={url} />
                 </EditableImage>
 
                 {/* Reorder controls */}
@@ -217,7 +217,7 @@ function ViewerGallery({ urls }: { urls: string[] }) {
               onClick={() => setIndex(i)}
               className="overflow-hidden rounded-xl transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
-              <Frame url={urls[i]} />
+              <ScreenshotFrame url={urls[i]} />
             </button>
           ) : (
             <div

@@ -10,7 +10,7 @@ import {
 } from "@/lib/graphql/editor";
 
 interface ProfileEditValue {
-  /** UX gate only — real authorization is enforced server-side. */
+  /** Inline editing gate for claimed owners and unclaimed-profile admins. */
   isOwner: boolean;
   isSaving: boolean;
   /** Persist a partial update. Callers pass only the field(s) they changed. */
@@ -34,14 +34,16 @@ export function useProfileEdit(): ProfileEditValue {
 export function ProfileEditProvider({
   startupId,
   isOwner,
+  unclaimed = false,
   children,
 }: {
   startupId: string;
   isOwner: boolean;
+  unclaimed?: boolean;
   children: ReactNode;
 }) {
-  const mutation = useUpdateStartupMutation(startupId);
-  const imageMutation = useStartupImageMutation(startupId);
+  const mutation = useUpdateStartupMutation(startupId, unclaimed);
+  const imageMutation = useStartupImageMutation(startupId, unclaimed);
 
   const value = useMemo<ProfileEditValue>(
     () => ({

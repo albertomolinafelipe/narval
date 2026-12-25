@@ -18,3 +18,7 @@
 node_modules/
 
 /scripts/seed/seed
+
+# Local design handoff
+/narval-code/
+/narval-code.zip

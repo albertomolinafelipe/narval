@@ -12,6 +12,10 @@ import { cn } from "@/lib/utils";
 export type Range = [number, number];
 
 interface Props {
+  hiring: boolean;
+  onHiringChange: (hiring: boolean) => void;
+  raising: boolean;
+  onRaisingChange: (raising: boolean) => void;
   industries: string[];
   onIndustriesChange: (industries: string[]) => void;
   stages: string[];
@@ -28,9 +32,13 @@ interface Props {
 /**
  * The expandable advanced-search panel. Each field is a wrap of multi-select
  * chips; selecting several within a field is OR (see the `*InConstraint`
- * factories). Range fields (founded, team size) land here in a later slice.
+ * factories).
  */
 export function AdvancedFilters({
+  hiring,
+  onHiringChange,
+  raising,
+  onRaisingChange,
   industries,
   onIndustriesChange,
   stages,
@@ -44,6 +52,19 @@ export function AdvancedFilters({
 }: Props) {
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-border bg-bg-subtle/40 p-4">
+      <ChipGroup
+        label="Looking for"
+        options={["Need crew", "Raising"]}
+        selected={[
+          ...(hiring ? ["Need crew"] : []),
+          ...(raising ? ["Raising"] : []),
+        ]}
+        onToggle={(v) =>
+          v === "Need crew"
+            ? onHiringChange(!hiring)
+            : onRaisingChange(!raising)
+        }
+      />
       <ChipGroup
         label="Industry"
         options={INDUSTRIES}
