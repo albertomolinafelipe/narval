@@ -1,12 +1,29 @@
 import { z } from "zod";
 import { mediaResolver } from "../startup/media";
-import { parseProfile } from "../startup/profile";
+import {
+  EARLY_ADOPTER_LIMIT,
+  parseProfile,
+  type Startup,
+} from "../startup/profile";
 import { serviceUrls } from "../nhost-config";
 import {
   DirectoryDocument,
+  EarlyAdopterProgressDocument,
   type DirectoryQueryVariables,
 } from "../graphql/generated";
 import { publicQuery } from "../graphql/public";
+
+export async function earlyAdopterProgress() {
+  const { early_adopter_progress } = await publicQuery(
+    EarlyAdopterProgressDocument,
+    {},
+  );
+  return z
+    .int()
+    .min(0)
+    .max(EARLY_ADOPTER_LIMIT)
+    .parse(early_adopter_progress[0]?.issued);
+}
 
 export async function listPublicStartups(
   filter: DirectoryQueryVariables["filter"] = {},
@@ -30,7 +47,7 @@ export async function listPublicStartups(
   });
 }
 
-export async function getStartupById(id: string) {
+export async function getStartupById(id: string): Promise<Startup | null> {
   const filter = z.uuid().safeParse(id).success
     ? { id: { _eq: id } }
     : { verified: { _eq: true }, verified_domain: { _eq: id.toLowerCase() } };

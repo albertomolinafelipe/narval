@@ -6,7 +6,11 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { useEngagement } from "../graphql/engagement";
-import { getStartupById, listPublicStartups } from "./startups";
+import {
+  earlyAdopterProgress,
+  getStartupById,
+  listPublicStartups,
+} from "./startups";
 import type { Startup } from "../startup/profile";
 export { useBoostMutation, useFavoriteMutation } from "../graphql/engagement";
 
@@ -42,6 +46,15 @@ function usePersonalize() {
     is_favorited: data?.favorites.has(startup.id) ?? false,
     has_boosted: data?.boosts.has(startup.id) ?? false,
   });
+}
+
+const earlyAdopterQuery = queryOptions({
+  queryKey: ["startups", "early-adopter-progress"],
+  queryFn: earlyAdopterProgress,
+});
+
+export function useEarlyAdopterProgress() {
+  return useQuery(earlyAdopterQuery);
 }
 
 export const directoryQuery = queryOptions<Startup[]>({
@@ -84,6 +97,7 @@ export async function refreshPublishedProfile(
     );
   }
   if (!published) return removeProfile();
+  void cache.invalidateQueries({ queryKey: earlyAdopterQuery.queryKey });
   try {
     // Use the anonymous read, not the owner response: it resolves media URLs
     // and guarantees no private data can enter either public cache.

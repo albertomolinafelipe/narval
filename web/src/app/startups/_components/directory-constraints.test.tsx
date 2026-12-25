@@ -27,6 +27,7 @@ vi.mock("@/lib/user", () => ({
   useUser: () => ({ authenticated: false, loading: false }),
 }));
 vi.mock("@/lib/api/use-startups-query", () => ({
+  useEarlyAdopterProgress: () => ({ data: 49 }),
   useStartupsQuery: () => ({
     data: [
       { id: "one", name: "One", is_hiring: true },

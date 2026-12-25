@@ -2,9 +2,10 @@
 
 import { toast } from "sonner";
 import { useState } from "react";
+import Link from "next/link";
 import Image from "next/image";
 import * as Tooltip from "@radix-ui/react-tooltip";
-import { Star, Share2, Check, BadgeCheck } from "lucide-react";
+import { Star, Share2, Check, BadgeCheck, Sprout } from "lucide-react";
 import {
   MdLocationOn,
   MdGroups,
@@ -142,6 +143,15 @@ export function ProfileHero({ startup }: { startup: Startup }) {
               <HeroTooltip label="Instagram verified">
                 <InstagramGradientIcon size={20} className="shrink-0" />
               </HeroTooltip>
+            )}
+            {startup.early_adopter && (
+              <Link
+                href="/badges#early-adopter"
+                className="inline-flex items-center gap-1 rounded-full bg-bg px-2.5 py-1 text-xs font-semibold tracking-normal text-brand-text hover:underline"
+              >
+                <Sprout size={14} aria-hidden /> Early adopter #
+                {startup.early_adopter}
+              </Link>
             )}
           </h1>
 

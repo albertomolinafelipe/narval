@@ -19,9 +19,15 @@ vi.mock("@/lib/user", () => ({
   useUser: () => ({ authenticated: false, loading: false }),
 }));
 vi.mock("@/lib/api/use-startups-query", () => ({
+  useEarlyAdopterProgress: () => ({ data: 49 }),
   useStartupsQuery: () => ({
     data: [
-      { id: "one", name: "First", description: "First description" },
+      {
+        id: "one",
+        name: "First",
+        early_adopter: 7,
+        description: "First description",
+      },
       { id: "two", name: "Second", description: "Second description" },
     ],
   }),
@@ -75,4 +81,17 @@ it("clears the desktop preview when search hides the selected startup", () => {
     screen.queryByRole("link", { name: /View profile for First/ }),
   ).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: /Second/ })).toBeInTheDocument();
+});
+
+it("shows only earned numbers and tracks issued spots, not visible profiles", () => {
+  vi.mocked(useMediaQuery).mockReturnValue(false);
+  render(<StartupsClient />);
+  expect(screen.getByText("49 / 50")).toBeInTheDocument();
+  expect(screen.getByText("1 left")).toBeInTheDocument();
+  expect(screen.getAllByRole("img", { name: /Early adopter #/ })).toHaveLength(
+    1,
+  );
+  expect(
+    screen.getByRole("img", { name: "Early adopter #7" }),
+  ).toBeInTheDocument();
 });

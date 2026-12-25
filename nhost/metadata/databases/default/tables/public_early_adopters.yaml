@@ -1,0 +1,33 @@
+table:
+  name: early_adopters
+  schema: public
+object_relationships:
+  - name: startup
+    using:
+      manual_configuration:
+        column_mapping:
+          startup_id: id
+        insertion_order: null
+        remote_table:
+          name: startups
+          schema: public
+select_permissions:
+  - role: public
+    permission:
+      columns: [position]
+      filter:
+        startup:
+          profile_setup:
+            _eq: true
+  - role: user
+    permission:
+      columns: [position]
+      filter:
+        startup:
+          _or:
+            - profile_setup:
+                _eq: true
+            - claimed:
+                _eq: true
+              owner_id:
+                _eq: X-Hasura-User-Id

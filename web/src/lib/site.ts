@@ -6,7 +6,7 @@ export const SITE_NAME = "Narval";
 export const SITE_DESCRIPTION =
   "The startups being built right now — who they are, who's hiring, and who's raising.";
 
-// Pre-rendered to keep the OG renderer and its WASM out of the Worker bundle.
+// Static fallback for pages without a published startup card.
 export const SITE_IMAGE = {
   url: shareCard.src,
   width: shareCard.width,

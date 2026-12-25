@@ -11,6 +11,7 @@ import {
   CreateProfileDocument,
   EditProfileDocument,
   EditUnclaimedDocument,
+  VerifyStartupDomainDocument,
   type ProfileFieldsFragment,
   type EditProfileMutationVariables,
 } from "./generated";
@@ -67,6 +68,20 @@ export function useCreateProfile() {
       name,
     });
     return body.data?.insert_startups_one;
+  });
+}
+
+export function useVerifyStartupDomain(id: string) {
+  return useSaveProfile(async (website: string) => {
+    const nhost = await getNhost();
+    const { body } = await request(nhost, VerifyStartupDomainDocument, {
+      id,
+      website,
+    });
+    const profile = body.data?.verify_startup_domain[0];
+    if (!profile?.verified || profile.id !== id)
+      throw new Error("Domain verification failed");
+    return profile;
   });
 }
 

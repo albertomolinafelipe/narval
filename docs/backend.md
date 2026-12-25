@@ -20,11 +20,27 @@ uses these relations; Nhost manages the underlying Auth and Storage schemas.
 | `public.boost_counts` | View grouped by `startup_id` | Public active totals for published startups. Hasura exposes `startup.boost_count.total`; a missing count means zero. |
 | `storage.files` | UUID `id` in bucket `profiles` | Public JPEGs. See [media format](storage.md). |
 | `public.startup_assets` | `(startup_id, file_id)` → startup and file | Internal index of pending and attached uploads, not exposed to Hasura roles. |
+| `public.early_adopters` | Ranked view | Positions 1–50 ordered by first publication. |
+| `public.early_adopter_progress` | Single-row view | Current badge count, including temporarily unpublished profiles. |
 
 Hasura supplies the user ID for favorites and boosts. Inserts require a published
 startup; users can read only their own entries for published startups, and only
 active boosts. Both tables cascade on user or startup deletion. There is no
 monthly awards table; the website ranks current boosts.
+
+### Early adopters
+
+Migration `1780000000008` sets `startups.first_published_at` to the migration time
+for all existing published startups. A trigger records it once for future
+publications, including unclaimed listings. Draft creation does not count.
+Transfers, unpublishing and republication preserve the original timestamp.
+The first 50 by that timestamp earn badges; ties use creation time, then ID.
+Deleting a startup moves later ranks up and promotes #51 if present.
+Rolling back drops publication timestamps.
+
+`make test-early-adopters` exercises these rules in a disposable local database.
+Hasura exposes the position only for visible startups and an anonymous total
+for directory progress. Neither is editable through application roles.
 
 ### Profile fields
 
@@ -69,6 +85,21 @@ Instagram clears its badge. Changing the website clears domain verification.
 [Profile photos](storage.md) have a separate visibility policy from these rows.
 Favorites and boosts are keyed by user and startup. A boost lasts seven days;
 the count view excludes expired boosts and unpublished startups.
+
+## Company-domain verification
+
+A claimed owner saves a website and selects **Verify domain** in the editor.
+The user-only Hasura mutation `verify_startup_domain` takes the startup ID and
+expected saved website, not an email address. Postgres checks both against the
+current row, then matches the active owner's verified Nhost Auth email. No
+second OTP, external email service or privileged Worker secret is required.
+
+This proves mailbox access at verification time, not DNS control. Use an ASCII
+hostname or HTTP(S) URL without credentials or a port. Case and a leading
+`www.` are ignored; other subdomains must match exactly. Common shared email
+providers are excluded in `company_domain`. The unique index prevents duplicate
+verified aliases. Website changes revoke the badge and alias. Unclaimed profiles
+cannot use this flow. Existing verified profiles are not reverified on rollout.
 
 ## Changing the contract
 

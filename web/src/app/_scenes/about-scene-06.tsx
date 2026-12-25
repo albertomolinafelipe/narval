@@ -12,7 +12,7 @@ import type { Startup } from "@/lib/startup/profile";
 import { useStartupsQuery } from "@/lib/api/use-startups-query";
 import { Avatar } from "@/app/_components/shared/list-panel";
 import { InstagramGradientIcon } from "@/app/_components/shared/instagram-icon";
-import { UNLOCKED, LOCKED_COUNT } from "@/app/badges/badges";
+import { BADGES, LOCKED_COUNT } from "@/app/badges/badges";
 import { BadgeArt } from "@/app/badges/badge-art";
 import { SceneStage, SCENE_LENGTH } from "./scene-stage";
 import { useSceneEnv } from "./scene-env";
@@ -40,8 +40,8 @@ const DENSITY = {
  * the Badges page shows. Looked up by id rather than by position: the order of
  * the list is the hall's business, not this scene's.
  */
-const DOMAIN = UNLOCKED.find((b) => b.id === "domain");
-const INSTAGRAM = UNLOCKED.find((b) => b.id === "instagram");
+const DOMAIN = BADGES.find((b) => b.id === "domain");
+const INSTAGRAM = BADGES.find((b) => b.id === "instagram");
 
 const T = {
   /** Cards nobody can tell apart. */
@@ -819,7 +819,7 @@ function Slot({
 
 /* -------------------------------------------------------------------- hall */
 
-/** The verification badges, assembled. */
+/** The badge collection, assembled. */
 function Hall({
   progress,
   compact,
@@ -854,12 +854,12 @@ function Hall({
         style={{ opacity }}
         className="flex flex-col items-center gap-7"
       >
-        <div className="flex items-start justify-center gap-7 max-md:gap-3">
-          {UNLOCKED.map((badge, i) => (
+        <div className="flex items-start justify-center gap-7 max-md:gap-1">
+          {BADGES.map((badge, i) => (
             <Medal
               key={badge.id}
               badge={badge}
-              order={i / Math.max(1, UNLOCKED.length - 1)}
+              order={i / Math.max(1, BADGES.length - 1)}
               live={live}
               progress={progress}
             />
@@ -878,7 +878,7 @@ function Medal({
   live,
   progress,
 }: {
-  badge: (typeof UNLOCKED)[number];
+  badge: (typeof BADGES)[number];
   order: number;
   live: boolean;
   progress: MotionValue<number>;
@@ -896,7 +896,7 @@ function Medal({
   return (
     <motion.div
       style={{ opacity, scale, pointerEvents: live ? "auto" : "none" }}
-      className="group flex flex-col items-center gap-3"
+      className="group flex flex-col items-center gap-3 max-md:w-[22vw]"
     >
       <motion.span
         style={{ filter: blur }}
@@ -906,6 +906,7 @@ function Medal({
       </motion.span>
       <span className="max-w-28 text-center text-[0.65rem] font-medium uppercase tracking-[0.18em] text-text-muted transition duration-300 group-hover:text-text">
         {badge.name}
+        {badge.preview && " · Preview"}
       </span>
     </motion.div>
   );
@@ -1111,13 +1112,14 @@ function StaticScene({
         )}
 
         <div className="mt-14 flex flex-wrap items-start gap-8">
-          {UNLOCKED.map((badge) => (
+          {BADGES.map((badge) => (
             <div key={badge.id} className="flex flex-col items-center gap-3">
               <span className="block scale-90">
                 <BadgeArt art={badge.art} />
               </span>
               <span className="max-w-28 text-center text-[0.65rem] font-medium uppercase tracking-[0.18em] text-text-muted">
                 {badge.name}
+                {badge.preview && " · Preview"}
               </span>
             </div>
           ))}

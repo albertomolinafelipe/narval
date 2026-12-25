@@ -6,8 +6,11 @@ import {
 } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { useUpdateStartupMutation } from "./editor";
-import { EditUnclaimedDocument } from "./generated";
+import { useUpdateStartupMutation, useVerifyStartupDomain } from "./editor";
+import {
+  EditUnclaimedDocument,
+  VerifyStartupDomainDocument,
+} from "./generated";
 import { ownerKey, unclaimedKey } from "./owned-profile";
 import { request } from "./request";
 
@@ -173,4 +176,48 @@ it("stores unclaimed edits separately from both admins' personal profiles", asyn
     claimed: false,
     logo_url: `https://example.test/storage/files/${id}`,
   });
+});
+
+it("verifies the saved website without sending an email address or publishing the draft", async () => {
+  const cache = new QueryClient();
+  const website = "https://www.acme.test/about";
+  const profile = {
+    ...original,
+    website,
+    profile_setup: false,
+    verified: true,
+    verified_domain: "acme.test",
+  };
+  const { result, unmount } = renderHook(() => useVerifyStartupDomain(id), {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={cache}>{children}</QueryClientProvider>
+    ),
+  });
+  vi.mocked(request).mockResolvedValueOnce({
+    body: { data: { verify_startup_domain: [] } },
+  } as Awaited<ReturnType<typeof request>>);
+  await act(async () => {
+    await expect(result.current.mutateAsync(website)).rejects.toThrow(
+      "Domain verification failed",
+    );
+  });
+  expect(cache.getQueryData(ownerKey("owner"))).toBeUndefined();
+  vi.mocked(request).mockResolvedValueOnce({
+    body: { data: { verify_startup_domain: [profile] } },
+  } as Awaited<ReturnType<typeof request>>);
+  await act(async () => {
+    await result.current.mutateAsync(website);
+  });
+  expect(request).toHaveBeenLastCalledWith(
+    expect.anything(),
+    VerifyStartupDomainDocument,
+    { id, website },
+  );
+  expect(cache.getQueryData(ownerKey("owner"))).toMatchObject({
+    verified: true,
+    verified_domain: "acme.test",
+  });
+  expect(cache.getQueryData(detail)).toBeUndefined();
+  expect(cache.getQueryData(list)).toBeUndefined();
+  unmount();
 });
