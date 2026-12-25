@@ -57,6 +57,7 @@ async function create(client, name) {
   );
   assert.equal(profile.owner_id, client.getUserSession().user.id);
   assert(profile.claimed && !profile.profile_setup);
+  assert.equal(profile.early_adopter, null);
   return profile.id;
 }
 async function upload(client, startupId) {
@@ -149,6 +150,16 @@ async function check() {
     edit(owner, id, { owner_id: other.getUserSession().user.id }),
   );
   await assert.rejects(edit(owner, id, { verified: true }));
+  await assert.rejects(edit(owner, id, { early_adopter: { position: 1 } }));
+  await assert.rejects(
+    edit(owner, id, { first_published_at: "2000-01-01T00:00:00Z" }),
+  );
+  await assert.rejects(
+    query(
+      owner,
+      "mutation { insert_early_adopters_one(object:{position:1}) {position} }",
+    ),
+  );
   await assert.rejects(
     edit(owner, id, { media: { gallery: Array(5).fill(ref) } }),
   );
@@ -247,6 +258,7 @@ async function check() {
   const [withImage] = await editShell(other, {
     media: { banner: scoped },
   });
+  const award = withImage.early_adopter;
   assert.equal(withImage.media.banner, scoped);
   assert.equal(withImage.media.logo, ref);
   assert.equal(withImage.owner_id, custodian);
@@ -275,6 +287,14 @@ async function check() {
   const exists = async (id) =>
     !!(await graphql("query File($id:uuid!){file(id:$id){id}}", { id })).file;
   const replacement = await upload(recipient, shell.id);
+  assert.deepEqual(
+    (await edit(recipient, shell.id, { profile_setup: false })).early_adopter,
+    award,
+  );
+  assert.deepEqual(
+    (await edit(recipient, shell.id, { profile_setup: true })).early_adopter,
+    award,
+  );
   await edit(recipient, shell.id, { media: { banner: replacement } });
   assert.equal(await exists(scoped), false);
   assert.equal(await exists(image), true);

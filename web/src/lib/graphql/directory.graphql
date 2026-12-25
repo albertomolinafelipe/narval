@@ -7,6 +7,12 @@ query Directory($filter: startups_bool_exp!) {
   }
 }
 
+query EarlyAdopterProgress {
+  early_adopter_progress {
+    issued
+  }
+}
+
 fragment ProfileFields on startups {
   id
   name
@@ -49,6 +55,9 @@ fragment ProfileFields on startups {
   contact_talent
   created_at
   updated_at
+  early_adopter {
+    position
+  }
   boost_count {
     total
   }

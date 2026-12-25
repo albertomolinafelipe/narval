@@ -1,8 +1,12 @@
 "use client";
 
-import { Target } from "lucide-react";
+import { EARLY_ADOPTER_LIMIT } from "@/lib/startup/profile";
+import { Sprout } from "lucide-react";
 import { useUser } from "@/lib/user";
-import { useStartupsQuery } from "@/lib/api/use-startups-query";
+import {
+  useEarlyAdopterProgress,
+  useStartupsQuery,
+} from "@/lib/api/use-startups-query";
 import { BackgroundBlobs } from "@/app/_components/shared/background-blobs";
 import NarvalLogo from "@/app/_components/layout/narval-logo";
 
@@ -41,7 +45,7 @@ export function StartupDetailPlaceholder() {
 
         <Figures published={published} hiring={hiring} raising={raising} />
 
-        <DirectoryProgress published={published} />
+        <DirectoryProgress />
 
         <p className="mt-auto shrink-0 border-t border-border/60 pt-4 text-xs text-text-subtle">
           Pick a startup from the list to open it here.
@@ -96,18 +100,18 @@ function Figure({ value, label }: { value: number; label: string }) {
   );
 }
 
-function DirectoryProgress({ published }: { published: number }) {
-  const goal = 50;
-  const left = Math.max(0, goal - published);
-  const pct = Math.min(100, (published / goal) * 100);
+function DirectoryProgress() {
+  const { data: issued } = useEarlyAdopterProgress();
+  if (issued === undefined) return null;
+  const goal = EARLY_ADOPTER_LIMIT;
+  const left = Math.max(0, goal - issued);
+  const pct = Math.min(100, (issued / goal) * 100);
 
   return (
     <section className="shrink-0 rounded-2xl border border-border/60 bg-bg/60 p-4">
       <div className="flex items-center gap-2">
-        <Target size={17} className="shrink-0 text-brand" />
-        <h3 className="text-sm font-semibold text-text">
-          Our first {goal} startups
-        </h3>
+        <Sprout size={17} className="shrink-0 text-brand" />
+        <h3 className="text-sm font-semibold text-text">Early adopters</h3>
         {left > 0 && (
           <span className="ml-auto rounded-full bg-brand-subtle px-2 py-0.5 text-[0.65rem] font-medium tabular-nums text-brand-text">
             {left} left
@@ -115,10 +119,15 @@ function DirectoryProgress({ published }: { published: number }) {
         )}
       </div>
 
+      <p className="mt-2 text-xs text-text-muted">
+        The first {goal} startups published on Narval earn this badge.
+      </p>
       <div className="mt-3.5 flex items-center justify-between text-xs">
-        <span className="text-text-muted">Published</span>
+        <span className="text-text-muted">
+          {left ? "Badges awarded" : "All badges awarded"}
+        </span>
         <span className="tabular-nums text-text-subtle">
-          {Math.min(published, goal)} / {goal}
+          {issued} / {goal}
         </span>
       </div>
       <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-bg-subtle">

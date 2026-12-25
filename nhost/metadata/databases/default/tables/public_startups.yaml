@@ -11,6 +11,15 @@ object_relationships:
         remote_table:
           name: boost_counts
           schema: public
+  - name: early_adopter
+    using:
+      manual_configuration:
+        column_mapping:
+          id: startup_id
+        insertion_order: null
+        remote_table:
+          name: early_adopters
+          schema: public
 insert_permissions:
   - role: user
     permission:

@@ -20,11 +20,27 @@ uses these relations; Nhost manages the underlying Auth and Storage schemas.
 | `public.boost_counts` | View grouped by `startup_id` | Public active totals for published startups. Hasura exposes `startup.boost_count.total`; a missing count means zero. |
 | `storage.files` | UUID `id` in bucket `profiles` | Public JPEGs. See [media format](storage.md). |
 | `public.startup_assets` | `(startup_id, file_id)` → startup and file | Internal index of pending and attached uploads, not exposed to Hasura roles. |
+| `public.early_adopters` | Ranked view | Positions 1–50 ordered by first publication. |
+| `public.early_adopter_progress` | Single-row view | Current badge count, including temporarily unpublished profiles. |
 
 Hasura supplies the user ID for favorites and boosts. Inserts require a published
 startup; users can read only their own entries for published startups, and only
 active boosts. Both tables cascade on user or startup deletion. There is no
 monthly awards table; the website ranks current boosts.
+
+### Early adopters
+
+Migration `1780000000008` sets `startups.first_published_at` to the migration time
+for all existing published startups. A trigger records it once for future
+publications, including unclaimed listings. Draft creation does not count.
+Transfers, unpublishing and republication preserve the original timestamp.
+The first 50 by that timestamp earn badges; ties use creation time, then ID.
+Deleting a startup moves later ranks up and promotes #51 if present.
+Rolling back drops publication timestamps.
+
+`make test-early-adopters` exercises these rules in a disposable local database.
+Hasura exposes the position only for visible startups and an anonymous total
+for directory progress. Neither is editable through application roles.
 
 ### Profile fields
 

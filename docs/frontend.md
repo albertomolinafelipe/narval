@@ -18,7 +18,7 @@ for links, not a name-derived slug.
 | `/`, `/about` | Hero and seven scroll-driven scenes in `_scenes/`, with playback controls. About uses three shorter acts in `_acts/`. Both have reduced-motion layouts. |
 | `/map` | Map-only view of the public directory with the same search and filters. Map tiles require a public Mapbox token. |
 | `/opportunities` | Open roles and fundraising rounds from published profiles. Area filters apply to individual roles. |
-| `/badges` | Explanations of the domain and Instagram verification marks. |
+| `/badges` | Early adopter numbers and domain and Instagram verification marks. |
 | `/startups` | Directory; [query hooks](../web/src/lib/api/use-startups-query.ts) sort by recency or active boosts and apply per-user flags. |
 | `/startups/in/[id]`, `/startups/[slug]` | Server-rendered public detail. The UUID route redirects verified profiles to their domain alias. |
 | `/startups/new`, `/startups/in/[id]/edit` | Draft creation, owner editing and admin edits of unclaimed listings. Editing always uses a UUID. |

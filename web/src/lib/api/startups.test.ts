@@ -1,5 +1,9 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { getStartupById, listPublicStartups } from "./startups";
+import {
+  earlyAdopterProgress,
+  getStartupById,
+  listPublicStartups,
+} from "./startups";
 
 function directory(body: unknown) {
   vi.stubEnv("NHOST_GRAPHQL_URL", "https://example.test/v1/graphql");
@@ -34,6 +38,7 @@ it("queries published rows by UUID and normalizes nullable columns", async () =>
   });
   const startup = await getStartupById(id);
   expect(startup?.name).toBe("Example");
+  expect(startup?.early_adopter).toBeUndefined();
   expect(startup).not.toHaveProperty("tagline");
   const body = JSON.parse(String(request.mock.calls[0][1].body));
   expect(body.query.replace(/\s/g, "")).toContain("profile_setup:{_eq:true}");
@@ -67,6 +72,7 @@ it("resolves unowned profiles and nested media against the current storage host"
           id,
           name: "Example",
           owner_id: null,
+          early_adopter: { position: 17 },
           created_at: "2026-01-01T12:00:00Z",
           media: {
             logo: ref,
@@ -81,9 +87,17 @@ it("resolves unowned profiles and nested media against the current storage host"
   });
   expect(await getStartupById(id)).toMatchObject({
     owner_id: "",
+    early_adopter: 17,
     logo_url: url,
     banner_image: url,
     founders: [{ photo_url: url }],
     gallery: JSON.stringify([url]),
   });
+});
+
+it("counts previously published startups even when hidden", async () => {
+  directory({
+    data: { early_adopter_progress: [{ issued: 50 }], startups: [] },
+  });
+  expect(await earlyAdopterProgress()).toBe(50);
 });

@@ -85,6 +85,8 @@ const patch = editable
   .partial();
 export type StartupPatch = z.infer<typeof patch>;
 
+export const EARLY_ADOPTER_LIMIT = 50;
+
 const profile = z.object({
   ...editable.partial().shape,
   id: z.uuid(),
@@ -93,6 +95,7 @@ const profile = z.object({
   logo_url: z.string().optional(),
   banner_image: z.string().optional(),
   founders: z.array(founder).optional(),
+  early_adopter: z.int().min(1).max(EARLY_ADOPTER_LIMIT).optional(),
   verified: z.boolean().optional(),
   verified_domain: z.string().optional(),
   instagram_verified: z.boolean().optional(),
@@ -107,6 +110,7 @@ export type Startup = z.infer<typeof profile>;
 
 export function parseProfile({
   boost_count,
+  early_adopter,
   media,
   founders,
   ...fields
@@ -127,6 +131,7 @@ export function parseProfile({
     ...Object.fromEntries(
       Object.entries(fields).filter(([, value]) => value !== null),
     ),
+    early_adopter: early_adopter?.position ?? undefined,
     boost_count: boost_count?.total ?? 0,
   });
 }

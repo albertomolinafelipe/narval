@@ -49,6 +49,9 @@ typecheck:
 	cd web && npm exec -- tsc --noEmit
 test-local:
 	cd web && TEST_LOCAL_NHOST=1 npm test -- directory.integration
+.PHONY: test-early-adopters
+test-early-adopters:
+	bash scripts/test-early-adopters.sh
 test-editor:
 	cd web && node scripts/test-editor.mjs
 

@@ -1,12 +1,25 @@
 import { z } from "zod";
 import { mediaResolver } from "../startup/media";
-import { parseProfile } from "../startup/profile";
+import { EARLY_ADOPTER_LIMIT, parseProfile } from "../startup/profile";
 import { serviceUrls } from "../nhost-config";
 import {
   DirectoryDocument,
+  EarlyAdopterProgressDocument,
   type DirectoryQueryVariables,
 } from "../graphql/generated";
 import { publicQuery } from "../graphql/public";
+
+export async function earlyAdopterProgress() {
+  const { early_adopter_progress } = await publicQuery(
+    EarlyAdopterProgressDocument,
+    {},
+  );
+  return z
+    .int()
+    .min(0)
+    .max(EARLY_ADOPTER_LIMIT)
+    .parse(early_adopter_progress[0]?.issued);
+}
 
 export async function listPublicStartups(
   filter: DirectoryQueryVariables["filter"] = {},

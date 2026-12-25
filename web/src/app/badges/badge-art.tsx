@@ -1,4 +1,4 @@
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck, Sprout } from "lucide-react";
 import { InstagramGradientIcon } from "@/app/_components/shared/instagram-icon";
 import type { Badge } from "./badges";
 
@@ -10,6 +10,8 @@ export function BadgeArt({ art }: { art: Badge["art"] }) {
     >
       {art === "domain" ? (
         <BadgeCheck size={56} className="text-brand" strokeWidth={1.5} />
+      ) : art === "early-adopter" ? (
+        <Sprout size={56} className="text-brand" strokeWidth={1.5} />
       ) : (
         <InstagramGradientIcon size={52} />
       )}

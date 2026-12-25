@@ -13,6 +13,8 @@
 - "!include auth_users.yaml"
 - "!include public_boost_counts.yaml"
 - "!include public_boosts.yaml"
+- "!include public_early_adopter_progress.yaml"
+- "!include public_early_adopters.yaml"
 - "!include public_favorites.yaml"
 - "!include public_startups.yaml"
 - "!include storage_buckets.yaml"

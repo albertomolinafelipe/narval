@@ -1,0 +1,12 @@
+table:
+  name: early_adopter_progress
+  schema: public
+select_permissions:
+  - role: public
+    permission:
+      columns: [issued]
+      filter: {}
+  - role: user
+    permission:
+      columns: [issued]
+      filter: {}
