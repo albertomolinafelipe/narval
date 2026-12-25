@@ -48,3 +48,9 @@ mutation EditUnclaimed(
     }
   }
 }
+
+mutation VerifyStartupDomain($id: uuid!, $website: String!) {
+  verify_startup_domain(args: { startup: $id, expected_website: $website }) {
+    ...ProfileFields
+  }
+}

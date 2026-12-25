@@ -7,6 +7,7 @@ import {
 import { request } from "../src/lib/graphql/request.ts";
 import {
   MyProfileDocument,
+  VerifyStartupDomainDocument,
   CreateProfileDocument,
   EditProfileDocument,
   EditUnclaimedDocument,
@@ -19,10 +20,11 @@ import { graphql, local } from "../../scripts/local-nhost.mjs";
 
 const service = (name) => `http://local.${name}.local.nhost.run:1337`;
 const run = crypto.randomUUID();
+const domain = `co-${run}.test`;
 const emails = [];
 const files = [];
 async function account(label) {
-  const email = `${label}-${run}@example.test`;
+  const email = `${label}-${run}@${domain}`;
   emails.push(email);
   const client = createClient({
     authUrl: service("auth") + "/v1",
@@ -145,6 +147,44 @@ async function check() {
   const otherId = await create(other, run + "-other");
   await assert.rejects(upload(other, id));
   const otherImage = await upload(other, otherId);
+  const website = "https://WWW." + domain.toUpperCase() + "/about";
+  const verifyDomain = async (client, id, expected = website) =>
+    (
+      await query(client, VerifyStartupDomainDocument, {
+        id,
+        website: expected,
+      })
+    ).verify_startup_domain;
+  for (const invalid of [
+    "other.test",
+    "sub." + domain,
+    "https://other.test@" + domain,
+    domain + ":8080",
+  ]) {
+    await edit(owner, id, { website: invalid });
+    assert.deepEqual(await verifyDomain(owner, id, invalid), []);
+  }
+  await edit(owner, id, { website });
+  assert.deepEqual(await verifyDomain(other, id), []);
+  assert.deepEqual(await verifyDomain(owner, id, domain), []);
+  const setVerified = (value) =>
+    graphql(
+      "mutation SetEmailVerified($id:uuid!, $value:Boolean!){updateUser(pk_columns:{id:$id},_set:{emailVerified:$value}){id}}",
+      { id: owner.getUserSession().user.id, value },
+    );
+  await setVerified(false);
+  assert.deepEqual(await verifyDomain(owner, id), []);
+  await setVerified(true);
+  const [verified] = await verifyDomain(owner, id);
+  assert.equal(verified.verified_domain, domain);
+  assert.equal(verified.verified, true);
+  await edit(other, otherId, { website });
+  await assert.rejects(verifyDomain(other, otherId));
+  const cleared = await edit(owner, id, { website: "changed.test" });
+  assert.equal(cleared.verified, false);
+  assert.equal(cleared.verified_domain, null);
+  assert.deepEqual(await verifyDomain(owner, id), []);
+  assert.equal((await verifyDomain(other, otherId))[0].verified_domain, domain);
   await assert.rejects(edit(owner, id, { media: { banner: otherImage } }));
   await assert.rejects(
     edit(owner, id, { owner_id: other.getUserSession().user.id }),
@@ -236,6 +276,8 @@ async function check() {
   assert.equal(changed.tagline, "Admin edit");
   assert.equal(changed.owner_id, custodian);
   assert.equal(changed.claimed, false);
+  await editShell(admin, { website });
+  assert.deepEqual(await verifyDomain(admin, shell.id), []);
   const adminImage = await upload(admin, shell.id);
   const secondId = other.getUserSession().user.id;
   const { insertAuthUserRole: grant } = await graphql(
@@ -306,7 +348,7 @@ async function check() {
     assert.equal(await exists(file), false);
   assert.equal(await exists(otherImage), true);
   console.log(
-    "Owner isolation, public photos, admin permissions, verification and transfer passed",
+    "Owner isolation, public photos, admin permissions, company email verification and transfer passed",
   );
 }
 try {

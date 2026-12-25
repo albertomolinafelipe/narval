@@ -28,8 +28,12 @@ for links, not a name-derived slug.
 | `/api/nhost` | [Runtime configuration](../web/src/app/api/nhost/route.ts), not an authenticated data endpoint. |
 
 Use [site constants](../web/src/lib/site.ts) and [profile metadata](../web/src/lib/startup/metadata.ts)
-for social shares. Profiles use their own title, description and canonical path
-with a shared static image. The sitemap reads public rows at request time so
+for social shares. Both profile URLs use the same public, versioned 1200×630 PNG
+at `/api/share/<uuid>?v=<updated_at>`. Only published profiles render. The Worker
+uses a resized Nhost Storage JPEG or an initial, never a user-provided URL.
+Rendering failures redirect to the static site card. After changing `next/og`,
+check `make worker-check` and test a PNG with Wrangler locally.
+The sitemap reads public rows at request time so
 builds do not depend on Nhost. For an unclaimed profile, the Instagram contact
 button starts a conversation only; [admin transfer](admin.md) is still required.
 

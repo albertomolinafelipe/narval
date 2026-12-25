@@ -14,7 +14,7 @@ const startup = {
   verified_domain: "acme.test",
 };
 
-it("shares the verified profile's pitch and canonical URL with the local card", () => {
+it("shares the verified profile's pitch and canonical URL with its startup card", () => {
   const metadata = startupMetadata({
     ...startup,
     verified: true,
@@ -29,7 +29,11 @@ it("shares the verified profile's pitch and canonical URL with the local card", 
     title: "Acme · Narval",
     description: "Build faster — seed · Madrid — Need crew · Raising",
     images: [
-      { url: "/_next/static/media/narval.png", width: 1200, height: 630 },
+      {
+        url: `/api/share/${startup.id}?v=2026-01-01T00%3A00%3A00Z`,
+        width: 1200,
+        height: 630,
+      },
     ],
   };
   expect(metadata).toMatchObject({

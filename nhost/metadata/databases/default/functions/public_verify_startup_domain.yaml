@@ -1,0 +1,7 @@
+function:
+  name: verify_startup_domain
+  schema: public
+configuration:
+  session_argument: hasura_session
+permissions:
+  - role: user

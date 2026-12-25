@@ -22,7 +22,13 @@ export function startupMetadata(startup: Startup | null): Metadata {
   const preview = {
     title: `${startup.name} · ${SITE_NAME}`,
     description,
-    images: [SITE_IMAGE],
+    images: [
+      {
+        ...SITE_IMAGE,
+        url: `/api/share/${startup.id}?v=${encodeURIComponent(startup.updated_at ?? startup.created_at)}`,
+        alt: `${startup.name} on ${SITE_NAME}`,
+      },
+    ],
   };
 
   return {

@@ -86,6 +86,21 @@ Instagram clears its badge. Changing the website clears domain verification.
 Favorites and boosts are keyed by user and startup. A boost lasts seven days;
 the count view excludes expired boosts and unpublished startups.
 
+## Company-domain verification
+
+A claimed owner saves a website and selects **Verify domain** in the editor.
+The user-only Hasura mutation `verify_startup_domain` takes the startup ID and
+expected saved website, not an email address. Postgres checks both against the
+current row, then matches the active owner's verified Nhost Auth email. No
+second OTP, external email service or privileged Worker secret is required.
+
+This proves mailbox access at verification time, not DNS control. Use an ASCII
+hostname or HTTP(S) URL without credentials or a port. Case and a leading
+`www.` are ignored; other subdomains must match exactly. Common shared email
+providers are excluded in `company_domain`. The unique index prevents duplicate
+verified aliases. Website changes revoke the badge and alias. Unclaimed profiles
+cannot use this flow. Existing verified profiles are not reverified on rollout.
+
 ## Changing the contract
 
 1. Add `up.sql` and `down.sql` under a new timestamped directory in

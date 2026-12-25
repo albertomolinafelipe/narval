@@ -120,7 +120,7 @@ function DirectoryProgress() {
       </div>
 
       <p className="mt-2 text-xs text-text-muted">
-        The first {goal} startups published on Narval earn this badge.
+        awarded to the first {goal} startups to sign up
       </p>
       <div className="mt-3.5 flex items-center justify-between text-xs">
         <span className="text-text-muted">

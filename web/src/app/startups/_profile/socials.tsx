@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, type ComponentType } from "react";
-import { Plus, Check, X, Pencil, Globe } from "lucide-react";
+import { toast } from "sonner";
+import { useVerifyStartupDomain } from "@/lib/graphql/editor";
+import { Plus, Check, X, Pencil, Globe, BadgeCheck } from "lucide-react";
 import { InstagramGradientIcon } from "@/app/_components/shared/instagram-icon";
 import { SiAppstore, SiGoogleplay } from "react-icons/si";
 import type { Startup, StartupPatch } from "@/lib/startup/profile";
@@ -216,13 +218,49 @@ function EditableLink({
   );
 }
 
-// Website — editable plain URL (no fixed prefix).
-function EditableWebsite({ value }: { value: string }) {
+function VerifyDomain({ id, website }: { id: string; website: string }) {
+  const verify = useVerifyStartupDomain(id);
+  return (
+    <div className="flex max-w-56 flex-col items-start gap-1">
+      <Button
+        type="button"
+        size="sm"
+        variant="soft"
+        disabled={verify.isPending}
+        onClick={() =>
+          verify.mutate(website, {
+            onSuccess: (profile) =>
+              toast.success("Verified " + profile.verified_domain),
+          })
+        }
+      >
+        <BadgeCheck size={15} />
+        {verify.isPending ? "Verifying…" : "Verify domain"}
+      </Button>
+      {verify.isError ? (
+        <p role="alert" className="text-xs text-danger">
+          Couldn’t verify this domain. Check that your verified sign-in email
+          matches the company website and the domain isn’t already in use.
+        </p>
+      ) : (
+        <p className="text-xs text-text-subtle">
+          Use a company sign-in email matching your website. No extra code
+          needed.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function EditableWebsite({ startup }: { startup: Startup }) {
+  const value = startup.website ?? "";
   const { isOwner, save } = useProfileEdit();
   const edit = useInlineEdit(value, (next) => save({ website: next.trim() }));
 
   if (!edit.editing) {
-    const label = value.replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
+    const label = value
+      .replace(/^https?:\/\/(www\.)?/i, "")
+      .replace(/\/+$/, "");
     const inner = (
       <>
         <Globe size={18} className="shrink-0" />
@@ -234,7 +272,7 @@ function EditableWebsite({ value }: { value: string }) {
       if (!value) return null;
       return (
         <a
-          href={value.startsWith("http") ? value : `https://${value}`}
+          href={/^https?:\/\//i.test(value) ? value : `https://${value}`}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-2 text-sm text-text transition hover:text-brand/80"
@@ -245,23 +283,33 @@ function EditableWebsite({ value }: { value: string }) {
     }
 
     return (
-      <button
-        type="button"
-        onClick={edit.start}
-        className="group flex items-center gap-2 text-sm text-text transition hover:text-brand/80"
-      >
-        {value ? (
-          inner
-        ) : (
-          <span className="flex items-center gap-2 text-text-subtle">
-            <Globe size={18} className="shrink-0" /> Add website
+      <div className="flex min-w-0 flex-col items-start gap-2">
+        <button
+          type="button"
+          onClick={edit.start}
+          className="group flex max-w-full items-center gap-2 text-sm text-text transition hover:text-brand/80"
+        >
+          {value ? (
+            inner
+          ) : (
+            <span className="flex items-center gap-2 text-text-subtle">
+              <Globe size={18} className="shrink-0" /> Add website
+            </span>
+          )}
+          <Pencil
+            size={12}
+            className="shrink-0 text-text-subtle opacity-0 transition group-hover:opacity-100"
+          />
+        </button>
+        {value && startup.claimed && !startup.verified && (
+          <VerifyDomain key={value} id={startup.id} website={value} />
+        )}
+        {startup.verified && (
+          <span className="flex items-center gap-1 text-xs text-brand-text">
+            <BadgeCheck size={14} /> Verified domain
           </span>
         )}
-        <Pencil
-          size={12}
-          className="shrink-0 text-text-subtle opacity-0 transition group-hover:opacity-100"
-        />
-      </button>
+      </div>
     );
   }
 
@@ -348,7 +396,7 @@ export function SocialsColumn({
           Links
         </span>
       )}
-      <EditableWebsite value={startup.website ?? ""} />
+      <EditableWebsite startup={startup} />
       {present.map((def) => (
         <EditableLink key={def.id} def={def} startup={startup} />
       ))}

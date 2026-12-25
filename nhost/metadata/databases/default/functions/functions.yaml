@@ -1,1 +1,2 @@
 - "!include public_transfer_startup.yaml"
+- "!include public_verify_startup_domain.yaml"
