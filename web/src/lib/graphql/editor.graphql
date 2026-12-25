@@ -18,3 +18,20 @@ mutation EditProfile($id: uuid!, $patch: startups_set_input!) {
     ...ProfileFields
   }
 }
+
+# A stale admin editor must not follow the row through a transfer, even if
+# the admin is the recipient and could now write through the owner editor.
+mutation EditUnclaimed($id: uuid!, $patch: startups_set_input!) {
+  update_startups(
+    where: {
+      id: { _eq: $id }
+      claimed: { _eq: false }
+      profile_setup: { _eq: true }
+    }
+    _set: $patch
+  ) {
+    returning {
+      ...ProfileFields
+    }
+  }
+}

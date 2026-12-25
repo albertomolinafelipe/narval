@@ -117,7 +117,16 @@ export function ProfileHero({ startup }: { startup: Startup }) {
 
         <div className="min-w-0 flex-1 max-md:w-full [&_.text-text-subtle]:text-white/75 [&_input]:text-text">
           <h1 className="flex flex-wrap items-center gap-2 text-3xl font-semibold tracking-[-0.025em] [overflow-wrap:anywhere] text-white max-md:text-2xl">
-            {startup.name}
+            {isOwner && startup.claimed === false ? (
+              <EditableText
+                field="name"
+                value={startup.name}
+                maxLength={100}
+                placeholder="Startup name"
+              />
+            ) : (
+              startup.name
+            )}
             {startup.verified && (
               <HeroTooltip
                 label={

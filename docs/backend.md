@@ -49,13 +49,18 @@ monthly awards table; the website ranks current boosts.
 | --- | --- | --- |
 | Draft (`profile_setup=false`, `claimed=true`) | Its owner | Its owner |
 | Published, claimed | Everyone | Owner edits profile fields; admins can review Instagram |
-| Published, unclaimed | Everyone | Assigned admin can transfer; admins can review Instagram |
+| Published, unclaimed | Everyone | Admins can edit and review Instagram; only the assigned admin can transfer |
 
 `user` inserts a name. Hasura sets `owner_id` from the JWT and `claimed=true`.
 The partial unique index on claimed `owner_id` lets an account edit one claimed
 startup while holding multiple imported profiles for transfer. Publication and
 ownership are separate; an unclaimed listing isn't a draft. No public claim
 link or claim token is needed. See [administration](admin.md).
+
+The editor uses the default `user` role for both paths. The update filter checks
+claimed ownership or a published, unclaimed row plus a live `narval_admin`
+assignment in `auth.user_roles`. A post-update check keeps unclaimed rows public.
+The dedicated `narval_admin` operations remain separate for verification and transfer.
 
 Owners cannot update `owner_id`, `claimed` or verification fields. Changing
 Instagram clears its badge. Changing the website clears domain verification.

@@ -27,10 +27,15 @@ accounts or edit arbitrary profile fields through that role.
 
 To revoke access, remove that account's `narval_admin` assignment and revoke
 its sessions. Previously issued access tokens can retain privileges until
-expiry. Transfers also check the live role assignment in Postgres.
+expiry. Transfers, unclaimed profile edits and admin photo uploads check the
+live role assignment in Postgres.
 
 ## What the controls do
 
+- **Edit** opens the normal editor for any published, unclaimed startup, even
+  if another admin holds it. Saves are public immediately. **Done** returns to
+  administration. Editing never claims, transfers or unpublishes the listing.
+  After transfer, an open admin editor can no longer save it.
 - **Verify Instagram** only after independently confirming control of the
   linked account, for example by DM. There is no automated code exchange.
   The mutation checks the reviewed URL so a stale tab cannot verify a new

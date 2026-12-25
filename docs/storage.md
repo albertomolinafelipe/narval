@@ -19,9 +19,9 @@ or signed link. Nhost Storage tracks the bucket in `storage.files`. The
 from local and hosted storage without rewriting URLs. Social links and websites
 are normal URLs.
 
-A claimed owner uploads through the Storage API, then saves the returned ID on
-the profile. Hasura sets the uploader from the session. Postgres checks that
-new references are completed JPEGs in `profiles` uploaded by that owner, or
+A claimed owner or Narval admin uploads through Storage and saves the returned
+ID on the profile. Hasura sets the uploader from the session. Postgres checks that
+new references are completed JPEGs in `profiles` uploaded by the editor, or
 that the reference was already on the profile. This preserves imported images
 and images from a previous owner. There is no `startup_assets` join table.
 

@@ -9,6 +9,7 @@ import {
   MyProfileDocument,
   CreateProfileDocument,
   EditProfileDocument,
+  EditUnclaimedDocument,
 } from "../src/lib/graphql/generated.ts";
 import { createClient } from "@nhost/nhost-js";
 import { MemoryStorage } from "@nhost/nhost-js/session";
@@ -181,6 +182,53 @@ async function check() {
       },
     },
   );
+  const editShell = async (client, patch) => {
+    const result = await query(client, EditUnclaimedDocument, {
+      id: shell.id,
+      patch,
+    });
+    return result.update_startups.returning;
+  };
+  // No personal startup is needed. A second admin can edit but not transfer.
+  assert.deepEqual(await editShell(other, { tagline: "Denied" }), []);
+  assert.equal(await edit(admin, id, { tagline: "Claimed" }), null);
+  await assert.rejects(edit(admin, shell.id, { profile_setup: false }));
+  await assert.rejects(editShell(admin, { claimed: true }));
+  await assert.rejects(editShell(admin, { owner_id: target }));
+  await assert.rejects(editShell(admin, { verified: true }));
+  const [changed] = await editShell(admin, { tagline: "Admin edit" });
+  assert.equal(changed.tagline, "Admin edit");
+  assert.equal(changed.owner_id, custodian);
+  assert.equal(changed.claimed, false);
+  const adminImage = await upload(admin);
+  const secondId = other.getUserSession().user.id;
+  const { insertAuthUserRole: grant } = await graphql(
+    'mutation Grant($id:uuid!){insertAuthUserRole(object:{userId:$id,role:"narval_admin"}){id}}',
+    { id: secondId },
+  );
+  await other.refreshSession(0);
+  assert.deepEqual(
+    (
+      await adminRequest(other, TransferStartupDocument, {
+        id: shell.id,
+        recipient: target,
+      })
+    ).transfer_startup,
+    [],
+  );
+  await assert.rejects(
+    editShell(other, { banner_image: "nhost://" + adminImage }),
+  );
+  const [withImage] = await editShell(other, {
+    banner_image: "nhost://" + otherImage,
+  });
+  assert.equal(withImage.banner_image, "nhost://" + otherImage);
+  assert.equal(withImage.logo_url, ref);
+  assert.equal(withImage.owner_id, custodian);
+  await graphql("mutation Revoke($id:uuid!){deleteAuthUserRole(id:$id){id}}", {
+    id: grant.id,
+  });
+  assert.deepEqual(await editShell(other, { tagline: "Revoked" }), []);
   const transfer = (startup, to) =>
     adminRequest(admin, TransferStartupDocument, {
       id: startup,
@@ -192,6 +240,8 @@ async function check() {
     (await transfer(shell.id, target)).transfer_startup[0].id,
     shell.id,
   );
+  assert.deepEqual(await editShell(admin, { tagline: "Stale editor" }), []);
+  assert.equal(await edit(admin, shell.id, { tagline: "Transferred" }), null);
   assert.deepEqual((await transfer(shell.id, custodian)).transfer_startup, []);
   assert.equal(
     (await edit(recipient, shell.id, { gallery: "[]" })).logo_url,

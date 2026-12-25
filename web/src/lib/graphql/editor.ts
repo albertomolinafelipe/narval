@@ -10,14 +10,16 @@ import { useUser } from "../user/use-user";
 import {
   CreateProfileDocument,
   EditProfileDocument,
+  EditUnclaimedDocument,
   type ProfileFieldsFragment,
   type EditProfileMutationVariables,
 } from "./generated";
 
-import { ownerKey } from "./owned-profile";
+import { ownerKey, unclaimedKey } from "./owned-profile";
 
 function useSaveProfile<T>(
   write: (input: T) => Promise<ProfileFieldsFragment | null | undefined>,
+  unclaimedId?: string,
 ) {
   const { user } = useUser();
   const cache = useQueryClient();
@@ -26,14 +28,33 @@ function useSaveProfile<T>(
     retry: false,
     mutationFn: async (input: T) => {
       const result = await write(input);
-      if (!result || result.owner_id !== user?.id)
+      if (unclaimedId) {
+        if (
+          !user?.is_admin ||
+          result?.id !== unclaimedId ||
+          result.claimed ||
+          !result.profile_setup
+        ) {
+          await cache.invalidateQueries({
+            queryKey: unclaimedKey(user?.id, unclaimedId),
+          });
+          throw new Error(
+            "This startup is no longer available for admin editing.",
+          );
+        }
+      } else if (!result || result.owner_id !== user?.id || !result.claimed) {
         throw new Error("You do not own this profile");
+      }
       return parseProfile(result);
     },
     onSuccess: async (profile) => {
-      const queryKey = ownerKey(profile.owner_id);
+      const queryKey = unclaimedId
+        ? unclaimedKey(user?.id, unclaimedId)
+        : ownerKey(profile.owner_id);
       await cache.cancelQueries({ queryKey });
       cache.setQueryData(queryKey, profile);
+      if (profile.profile_setup)
+        await cache.invalidateQueries({ queryKey: ["admin-directory"] });
       await refreshPublishedProfile(cache, profile.id, !!profile.profile_setup);
     },
   });
@@ -49,8 +70,16 @@ export function useCreateProfile() {
   });
 }
 
-async function edit(id: string, patch: EditProfileMutationVariables["patch"]) {
+async function edit(
+  id: string,
+  patch: EditProfileMutationVariables["patch"],
+  unclaimed: boolean,
+) {
   const nhost = await getNhost();
+  if (unclaimed) {
+    const { body } = await request(nhost, EditUnclaimedDocument, { id, patch });
+    return body.data?.update_startups?.returning[0];
+  }
   const { body } = await request(nhost, EditProfileDocument, {
     id,
     patch,
@@ -58,22 +87,25 @@ async function edit(id: string, patch: EditProfileMutationVariables["patch"]) {
   return body.data?.update_startups_by_pk;
 }
 
-export function useUpdateStartupMutation(id: string) {
-  return useSaveProfile((input: StartupPatch) =>
-    edit(id, profilePatch(input)),
+export function useUpdateStartupMutation(id: string, unclaimed = false) {
+  return useSaveProfile(
+    (input: StartupPatch) => edit(id, profilePatch(input), unclaimed),
+    unclaimed ? id : undefined,
   );
 }
 
 export type StartupImageKind = "logo" | "banner";
-export function useStartupImageMutation(id: string) {
+export function useStartupImageMutation(id: string, unclaimed = false) {
   return useSaveProfile(
     async ({ kind, blob }: { kind: StartupImageKind; blob: Blob | null }) => {
       const value = blob ? await uploadProfileImage(blob) : null;
       return edit(
         id,
         kind === "logo" ? { logo_url: value } : { banner_image: value },
+        unclaimed,
       );
     },
+    unclaimed ? id : undefined,
   );
 }
 

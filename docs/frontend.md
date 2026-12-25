@@ -21,9 +21,9 @@ for links, not a name-derived slug.
 | `/badges` | Explanations of the domain and Instagram verification marks. |
 | `/startups` | Directory; [query hooks](../web/src/lib/api/use-startups-query.ts) sort by recency or active boosts and apply per-user flags. |
 | `/startups/in/[id]`, `/startups/[slug]` | Server-rendered public detail. The UUID route redirects verified profiles to their domain alias. |
-| `/startups/new`, `/startups/in/[id]/edit` | Draft creation and owner editing. Editing always uses a UUID. |
+| `/startups/new`, `/startups/in/[id]/edit` | Draft creation, owner editing and admin edits of unclaimed listings. Editing always uses a UUID. |
 | `/awards` | Current boost rankings by sector, not historical monthly winners. |
-| `/admin/instagram-verifications` | Scoped badge review and ownership transfers. |
+| `/admin/instagram-verifications` | Edit links for unclaimed profiles, badge review and ownership transfers. |
 | `/investors`, `/claim/[token]` | Placeholders, not working registration or claim flows. |
 | `/api/nhost` | [Runtime configuration](../web/src/app/api/nhost/route.ts), not an authenticated data endpoint. |
 
@@ -52,7 +52,9 @@ button starts a conversation only; [admin transfer](admin.md) is still required.
   data into public queries, even when the profile is published.
 - **Admin:** `user/context.tsx` follows session changes. The account menu and
   admin page check the allowed roles. `graphql/admin.ts` requests the scoped
-  role per operation, not on the shared client. [Hasura enforces access](admin.md).
+  role per operation, not on the shared client. The shared editor uses the
+  default role and keeps unclaimed rows keyed by both admin ID and startup ID,
+  separate from the admin's own profile. Only public reads refresh the directory. [Hasura enforces access](admin.md).
 - **UI:** use the existing token-based components in `web/src/components/ui/`.
   Keep network calls out of presentation components where possible. Startup types
   are inferred from the native Zod schemas in `web/src/lib/startup/profile.ts`.

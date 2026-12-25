@@ -186,8 +186,27 @@ update_permissions:
         - gallery
         - founders
       filter:
-        claimed:
-          _eq: true
-        owner_id:
-          _eq: X-Hasura-User-Id
-      check: null
+        _or:
+          - claimed:
+              _eq: true
+            owner_id:
+              _eq: X-Hasura-User-Id
+          - _exists:
+              _table:
+                name: user_roles
+                schema: auth
+              _where:
+                role:
+                  _eq: narval_admin
+                user_id:
+                  _eq: X-Hasura-User-Id
+            claimed:
+              _eq: false
+            profile_setup:
+              _eq: true
+      check:
+        _or:
+          - claimed:
+              _eq: true
+          - profile_setup:
+              _eq: true

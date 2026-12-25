@@ -256,23 +256,37 @@ function FullProfile({
 }: Pick<Props, "startup" | "editable">) {
   const { user } = useUser();
   const isOwner = !!startup.claimed && user?.id === startup.owner_id;
-  // Full page mode. Editing is gated on both real ownership AND the edit route
-  // (`editable`) — the public page renders read-only even for the owner.
-  const canEdit = isOwner && editable;
+  const adminEdit =
+    editable &&
+    !!user?.is_admin &&
+    startup.claimed === false &&
+    !!startup.profile_setup;
+  const canEdit = adminEdit || (isOwner && editable);
 
   return (
-    <ProfileEditProvider startupId={startup.id} isOwner={canEdit}>
+    <ProfileEditProvider
+      startupId={startup.id}
+      isOwner={canEdit}
+      unclaimed={adminEdit}
+    >
       <div className="mx-auto max-w-7xl px-[var(--page-px)] py-8 max-md:pt-0">
         {/*  Setup invitation (owner, profile not yet published)  */}
         {canEdit && !startup.profile_setup && <SetupBanner />}
 
-        {/*  Owner controls — above the hero rather than inside it: on the
+        {/*  Editor controls — above the hero rather than inside it: on the
              banner they would need restyling for a photo, and they are chrome
              for one person, not part of what a visitor comes to read.  */}
-        {isOwner && (
+        {(isOwner || adminEdit) && (
           <div className="mb-3 flex flex-wrap items-center gap-2">
             {editable ? (
-              <DoneButton startup={startup} />
+              <>
+                <DoneButton startup={startup} />
+                {adminEdit && (
+                  <span className="text-sm text-text-muted">
+                    Editing an unclaimed profile. Saved changes are public.
+                  </span>
+                )}
+              </>
             ) : (
               <Button asChild variant="outline" size="sm">
                 <Link href={startupEditPath(startup)}>
@@ -285,12 +299,14 @@ function FullProfile({
         )}
 
         <ProfileHero startup={startup} />
-        {startup.claimed === false && user?.id !== startup.owner_id && (
-          <UnclaimedBanner startup={startup} />
-        )}
+        {!adminEdit &&
+          startup.claimed === false &&
+          user?.id !== startup.owner_id && (
+            <UnclaimedBanner startup={startup} />
+          )}
 
-        {/* Owner-only: what the profile is still missing */}
-        {isOwner && startup.profile_setup && (
+        {/* Editor-only: what the profile is still missing */}
+        {(isOwner || adminEdit) && startup.profile_setup && (
           <CompletenessCard startup={startup} />
         )}
 
@@ -311,7 +327,15 @@ function DoneButton({ startup }: { startup: Startup }) {
     );
   return (
     <Button asChild variant="soft" size="sm">
-      <Link href={startup.profile_setup ? startupPath(startup) : "/startups"}>
+      <Link
+        href={
+          !startup.claimed
+            ? "/admin/instagram-verifications"
+            : startup.profile_setup
+              ? startupPath(startup)
+              : "/startups"
+        }
+      >
         <Eye size={16} />
         Done
       </Link>
