@@ -4,6 +4,18 @@ A PR targets protected `main`. Merging starts two independent deployments.
 There is no release tag. Keep changes compatible during rollout and verify
 both sides before [importing data](import.md).
 
+## What ships where
+
+| Change | Deployment path | Verify |
+| --- | --- | --- |
+| Next.js UI, server rendering, assets or Worker configuration | GitHub Actions → OpenNext → Wrangler → `narval-web` | Actions log, Worker version and public URLs |
+| Database schema, permissions or Nhost service configuration | Nhost GitHub integration → linked project | Nhost deployment log and Hasura metadata consistency |
+| Listings, account assignments and uploaded photos | Not synchronized by a code deploy | Verify the intended project's records and Storage separately |
+
+Neither pipeline waits for the other. For a breaking schema change, add compatible
+fields and permissions first, deploy clients that use them, then remove old
+fields in a later release. The web workflow does not run Nhost migrations.
+
 ## Web — Cloudflare Workers
 
 [GitHub Actions](../.github/workflows/ci.yml) installs dependencies, runs lint
@@ -19,6 +31,14 @@ only runs on `main` and uploads the built `narval-web` Worker. A manual run on
 - [Wrangler configuration](../web/wrangler.jsonc): public Nhost endpoints,
   static assets, self-binding and compatibility flags. No admin secrets.
 
+[OpenNext](../web/open-next.config.ts) adapts the Next.js build into
+`web/.open-next/worker.js` and `web/.open-next/assets/`. Wrangler binds the assets
+and the Worker self-reference. The custom domains are configured in Cloudflare,
+not declared as routes in Wrangler; `workers_dev` and preview URLs are disabled.
+The three `NHOST_*_URL` bindings are runtime values, unlike build-time
+`NEXT_PUBLIC_*` variables. If the hosted project changes, review both Wrangler
+and the [Makefile](../Makefile) and check Auth, GraphQL and Storage together.
+
 Cloudflare manages `gonarval.com` and `www.gonarval.com` as Worker custom
 domains with TLS. DNS should not also point these names at another provider.
 `make worker-check` builds and measures compressed size without deploying.
@@ -29,8 +49,8 @@ standalone container; Workers does not run that image.
 
 ## Backend — Nhost
 
-The Nhost GitHub integration applies `nhost/` configuration, migrations and
-Hasura metadata. Check project deployment logs and metadata consistency. It
+The Nhost GitHub integration applies [service configuration](../nhost/nhost.toml),
+[SQL migrations](../nhost/migrations/default/) and [Hasura metadata](../nhost/metadata/). Check project deployment logs and metadata consistency. It
 does **not** copy local rows, role assignments, secrets or Storage objects.
 Custom Auth email templates in `nhost/emails/` require [Nhost Pro](https://nhost.io/pricing)
 or higher. `Email templates skipped (plan: false, dir exists: yes)` means the

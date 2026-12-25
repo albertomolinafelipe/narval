@@ -1,10 +1,28 @@
 # Frontend
 
 `web/` uses the Next.js App Router, TanStack Query and the Nhost SDK. See
-[local setup](../README.md#run-locally). Run `make dev` from the repository
-root. Only public service URLs belong in `NHOST_AUTH_URL`, `NHOST_GRAPHQL_URL`
+[setup](../README.md). From the root, `make dev` uses hosted Nhost and
+`make dev-local` uses the local stack. Both commands explicitly set the three
+service URLs, overriding Next.js env files. Running npm directly bypasses that
+selection. Only public service URLs belong in `NHOST_AUTH_URL`, `NHOST_GRAPHQL_URL`
 and `NHOST_STORAGE_URL`. Each includes `/v1`. Server code reads them at runtime;
 browsers obtain them from `/api/nhost`. A 503 there means a URL is missing.
+
+## Route map
+
+Routes live in [web/src/app](../web/src/app/). Use [startupPath](../web/src/lib/startup-url.ts)
+for links, not a name-derived slug.
+
+| Route | Responsibility |
+| --- | --- |
+| `/`, `/about` | Landing page and project information. |
+| `/startups` | Directory; [query hooks](../web/src/lib/api/use-startups-query.ts) sort by recency or active boosts and apply per-user flags. |
+| `/startups/in/[id]`, `/startups/[slug]` | Server-rendered public detail. The UUID route redirects verified profiles to their domain alias. |
+| `/startups/new`, `/startups/in/[id]/edit` | Draft creation and owner editing. Editing always uses a UUID. |
+| `/awards` | Current boost rankings by sector, not historical monthly winners. |
+| `/admin/instagram-verifications` | Scoped badge review and ownership transfers. |
+| `/investors`, `/claim/[token]` | Placeholders, not working registration or claim flows. |
+| `/api/nhost` | [Runtime configuration](../web/src/app/api/nhost/route.ts), not an authenticated data endpoint. |
 
 ## Data paths
 
@@ -13,6 +31,10 @@ browsers obtain them from `/api/nhost`. A 503 there means a URL is missing.
   and explicitly filter for published rows. Lookup uses a UUID or a verified
   domain. Shared display logic and [media resolution](storage.md) live in
   `web/src/lib/startup/`; list filters belong in `constraints.ts`.
+- **Session and engagement:** [getNhost](../web/src/lib/nhost.ts) creates the
+  browser SDK client using [serviceUrls](../web/src/lib/nhost-config.ts).
+  [Engagement](../web/src/lib/graphql/engagement.ts) caches favorites and boosts
+  by user ID. Personalize the public results without changing the shared rows.
 - **Editor:** `/startups/new` creates the signed-in user's private draft.
   `/startups/in/[id]/edit` uses `owned-profile.ts` and `editor.ts`. Keep the
   owner query keyed by user ID and check the returned owner before writing to

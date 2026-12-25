@@ -5,6 +5,40 @@ applies the [table permissions](../nhost/metadata/databases/default/tables/).
 Postgres enforces constraints and triggers even outside the UI. No separate
 application server is needed.
 
+## Data model
+
+The schema is the result of applying [SQL migrations](../nhost/migrations/default/)
+in order, not a legacy dump or a generated GraphQL snapshot. The application
+uses these relations; Nhost manages the underlying Auth and Storage schemas.
+
+| Relation | Identity and relationships | Meaning |
+| --- | --- | --- |
+| `auth.users` | UUID `id`; roles in `auth.user_roles` | OTP account, not a public directory profile. |
+| `public.startups` | UUID `id`; unique `name`; nullable `owner_id → auth.users.id` | One row per startup. Claimed rows require an owner. A verified domain is unique among verified rows. |
+| `public.favorites` | Primary key `(user_id, startup_id)` → user and startup | Private bookmark. The user can add or remove it. |
+| `public.boosts` | Same composite key, plus `expires_at` | One active boost per pair. A trigger removes an expired pair before a repeat insert. |
+| `public.boost_counts` | View grouped by `startup_id` | Public active totals for published startups. Hasura exposes `startup.boost_count.total`; a missing count means zero. |
+| `storage.files` | UUID `id` in bucket `profiles` | Referenced by profile fields, not by a join table. See [media format](storage.md). |
+
+Hasura supplies the user ID for favorites and boosts. Inserts require a published
+startup; users can read only their own entries for published startups, and only
+active boosts. Both tables cascade on user or startup deletion. There is no
+monthly awards table; the website ranks current boosts.
+
+### Profile fields
+
+- `id` is stable. `website` is editable; only `verified` plus `verified_domain`
+  supplies a domain alias. `instagram_verified` is independent. Updates refresh
+  `updated_at`. Neither a matching name nor a URL grants ownership.
+- `stage`, `industry` and `current_round` have SQL checks. Keep them aligned with
+  [web enums](../web/src/lib/enums.ts). `team_size` and `founded_year` are integers.
+- `founders` is a JSONB array. `gallery`, `features`, `milestones` and `product_links`
+  are **text containing JSON**, not JSONB. Use the [profile schema](../web/src/lib/startup/profile.ts)
+  and [structured field parsers](../web/src/lib/startup/structured.ts) for conversions.
+- Fundraising (`is_raising`, round, ask and use), hiring (`is_hiring`, `open_roles`),
+  contribution text and general, funding and talent contacts live on the profile.
+  Treat published contact fields and `owner_id` as public, not private account data.
+
 ## Startup lifecycle
 
 | State | Read access | Who can change it? |

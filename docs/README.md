@@ -1,8 +1,28 @@
 # Narval documentation
 
-Start with the [local setup](../README.md#run-locally). Run commands from the
-repository root. These guides describe the contracts shared by the app,
-Nhost and the deployment pipeline.
+Run commands from the repository root. [Start the website](../README.md#develop-against-hosted-nhost)
+with `make dev` for the live directory, or use the [isolated stack](../README.md#run-locally)
+for test accounts, schema changes and permission tests.
+
+## System map
+
+```text
+Browser → gonarval.com → Cloudflare Worker (OpenNext / Next.js) + assets
+   │                         │
+   │ GET /api/nhost          └─ Public profile rendering → Hasura GraphQL
+   │ returns service URLs
+   ├─ Nhost Auth → email OTP and session JWT
+   ├─ Hasura GraphQL → role and row checks → Postgres
+   └─ Nhost Storage → uploads and public profile photos
+```
+
+The Worker serves the website, not a privileged API proxy. The browser talks
+straight to Nhost. Postgres holds the profile data and file references; Storage
+holds the image bytes. A local web server can use the same live backend as the
+Worker. Check the GraphQL host returned by `/api/nhost` before comparing row
+counts with a dashboard or assuming a cache problem.
+
+## Guides
 
 - [Backend](backend.md) — tables, authorization, migrations and permission tests.
 - [Administration](admin.md) — grant or revoke access, verify Instagram and transfer a startup.
