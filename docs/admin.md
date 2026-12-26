@@ -36,10 +36,19 @@ live role assignment in Postgres.
   if another admin holds it. Saves are public immediately. **Done** returns to
   administration. Editing never claims, transfers or unpublishes the listing.
   After transfer, an open admin editor can no longer save it.
-- **Verify Instagram** only after independently confirming control of the
-  linked account, for example by DM. There is no automated code exchange.
-  The mutation checks the reviewed URL so a stale tab cannot verify a new
-  handle. **Reset verification** removes the badge.
+- **Pending** lists published, claimed startups waiting for Instagram review.
+  The owner selects **Verify Instagram** beside their saved Instagram link and
+  DMs the private six-digit code to **@gonarval** from that account. Compare
+  both the actual DM sender (not its display name) and the code, then choose
+  **Approve request**. Never send the code to a founder yourself. Ignore
+  mismatches. Requests expire after 24 hours; the owner can request a new one.
+  Changing the handle, ownership or publication status cancels the request.
+- **Verify Instagram** remains available for unclaimed listings after you
+  independently confirm ownership. **Reset verification** removes either badge.
+- **Outreach** filters your published, unclaimed listings with Instagram links.
+  Expand **Founder outreach**, copy the Spanish introduction, then open the
+  handle and send the DM yourself. It includes a public profile URL only; it
+  grants no access. There is no Instagram API or automated message delivery.
 - **Transfer ownership** appears only on unclaimed profiles assigned to you.
   Confirm the recipient's identity and copy their Nhost UUID from Auth. They
   must be active, verified and without a claimed startup. Confirm the name and

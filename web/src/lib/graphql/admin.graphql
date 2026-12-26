@@ -6,6 +6,15 @@ query AdminDirectory {
     instagram_verified
     owner_id
     claimed
+    verified
+    verified_domain
+  }
+  pending_instagram_requests {
+    startup_id
+    request_id
+    instagram
+    code
+    expires_at
   }
 }
 
@@ -13,12 +22,17 @@ mutation SetInstagramVerified(
   $id: uuid!
   $instagram: String!
   $verified: Boolean!
+  $requestId: uuid
 ) {
-  update_startups(
-    where: { id: { _eq: $id }, instagram: { _eq: $instagram } }
-    _set: { instagram_verified: $verified }
+  review_instagram(
+    args: {
+      startup: $id
+      expected_instagram: $instagram
+      grant_badge: $verified
+      pending_id: $requestId
+    }
   ) {
-    affected_rows
+    id
   }
 }
 

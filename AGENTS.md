@@ -26,6 +26,14 @@ restore backups, modify hosted data or deploy without explicit approval.
   Keep secrets, claim tokens, production data, local env files and backups out
   of Git, Docker images, browser code and logs.
 
+## Pull requests
+
+Work on a feature branch from current `main`. Follow the [development workflow](README.md#develop-against-hosted-nhost).
+When asked to publish, target `main`. Use the [PR template](.github/pull_request_template.md) with `- [ ] Web`
+and `- [ ] Nhost backend`, marking each affected area with `[x]`. Follow with
+3–5 short bullets summarizing the changes. No other sections. Shipping to gonarval.com
+requires a merge after one approving review and green Web checks on an up-to-date branch.
+
 ## Checks
 
 Add focused tests for logic changes. After schema or operation changes run
