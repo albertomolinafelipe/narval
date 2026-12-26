@@ -101,6 +101,18 @@ providers are excluded in `company_domain`. The unique index prevents duplicate
 verified aliases. Website changes revoke the badge and alias. Unclaimed profiles
 cannot use this flow. Existing verified profiles are not reverified on rollout.
 
+## Instagram verification
+
+The untracked `instagram_requests` table holds at most one code per startup.
+Only the owner and currently assigned Narval admins can query the active
+`pending_instagram_requests` view. The owner query has a separate private
+cache; never add codes to public profile fragments, analytics or URLs.
+`request_instagram_verification` locks the startup and reuses an active code.
+Expired rows disappear from the view immediately and are purged on issuance.
+`review_instagram` checks the live role, saved link and request ID under a row
+lock. Only unclaimed listings can be verified without a request. No client
+role can set the badge directly. See [the review workflow](admin.md).
+
 ## Changing the contract
 
 1. Add `up.sql` and `down.sql` under a new timestamped directory in

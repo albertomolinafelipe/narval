@@ -1,0 +1,18 @@
+# Never include a private code in ProfileFields or the public directory.
+query MyInstagramRequest($id: uuid!) {
+  pending_instagram_requests(where: { startup_id: { _eq: $id } }) {
+    instagram
+    code
+    expires_at
+  }
+}
+
+mutation RequestInstagramVerification($id: uuid!, $instagram: String!) {
+  request_instagram_verification(
+    args: { startup: $id, expected_instagram: $instagram }
+  ) {
+    instagram
+    code
+    expires_at
+  }
+}

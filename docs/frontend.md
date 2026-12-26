@@ -23,7 +23,7 @@ for links, not a name-derived slug.
 | `/startups/in/[id]`, `/startups/[slug]` | Server-rendered public detail. The UUID route redirects verified profiles to their domain alias. |
 | `/startups/new`, `/startups/in/[id]/edit` | Draft creation, owner editing and admin edits of unclaimed listings. Editing always uses a UUID. |
 | `/awards` | Current boost rankings by sector, not historical monthly winners. |
-| `/admin/instagram-verifications` | Edit links for unclaimed profiles, badge review and ownership transfers. |
+| `/admin/instagram-verifications` | Edit links, Instagram requests, founder outreach and manual transfers. |
 | `/investors`, `/claim/[token]` | Placeholders, not working registration or claim flows. |
 | `/api/nhost` | [Runtime configuration](../web/src/app/api/nhost/route.ts), not an authenticated data endpoint. |
 

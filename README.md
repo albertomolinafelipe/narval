@@ -6,9 +6,26 @@ for architecture, administration, storage, deployment and backup imports.
 
 ## Develop against hosted Nhost
 
-Run `make install` then `make dev` with Node 24. Open http://localhost:3000/startups.
-No Docker or local backend is required. **Sign-ins, edits and uploads use the
-live Narval project.** The Makefile overrides local service URLs for this command.
+**Only the website runs locally. `make dev` connects to production Nhost**, even
+if your local environment points elsewhere. Sign-ins send real emails. Edits,
+uploads and deletions affect live data immediately, before any PR or merge.
+Use the [isolated stack](#run-locally) for test accounts or anything that writes data.
+
+1. Start a feature branch from the latest `main`. From the repository root with
+   Node 24, run `make install` on first setup, then `make dev`. No Docker required.
+2. Open http://localhost:3000/startups. Edit the code and check the result locally.
+3. Run the [pre-PR checks](#before-opening-a-pr), commit your changes and push
+   your branch. Open a pull request targeting `main` and request a review.
+4. Use the [PR template](.github/pull_request_template.md) with two checkboxes, marking each area changed:
+
+   - [ ] Web
+   - [ ] Nhost backend
+
+   Follow them with 3–5 short bullet points summarizing the changes.
+5. Merge only after **one reviewer approves**, the branch is up to date with
+   `main` and **Web checks** pass. Merging triggers [deployment](docs/deployments.md).
+   Once it succeeds, verify the change on [gonarval.com](https://gonarval.com).
+   Starting the dev server, pushing a branch or opening a PR does not deploy code.
 
 ## Run locally
 
