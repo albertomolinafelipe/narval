@@ -1,2 +1,4 @@
 - "!include public_transfer_startup.yaml"
 - "!include public_verify_startup_domain.yaml"
+- "!include public_request_instagram_verification.yaml"
+- "!include public_review_instagram.yaml"

@@ -1,6 +1,10 @@
 # Deployments
 
-A PR targets protected `main`. Merging starts two independent deployments.
+Follow the [development workflow](../README.md#develop-against-hosted-nhost).
+To ship code to [gonarval.com](https://gonarval.com), open a PR targeting
+`main`. GitHub requires **one approving review**, a branch up to date with
+`main`, and a passing Web checks job (`check`). Approval alone does not deploy.
+Merging starts two independent deployments.
 There is no release tag. Keep changes compatible during rollout and verify
 both sides before [importing data](import.md).
 

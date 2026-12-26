@@ -1,0 +1,23 @@
+table:
+  name: pending_instagram_requests
+  schema: public
+select_permissions:
+  - role: user
+    permission:
+      columns: [startup_id, instagram, code, expires_at]
+      filter:
+        owner_id:
+          _eq: X-Hasura-User-Id
+  - role: narval_admin
+    permission:
+      columns: [startup_id, request_id, instagram, code, expires_at]
+      filter:
+        _exists:
+          _table:
+            schema: auth
+            name: user_roles
+          _where:
+            role:
+              _eq: narval_admin
+            user_id:
+              _eq: X-Hasura-User-Id

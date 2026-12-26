@@ -37,6 +37,8 @@ select_permissions:
         - name
         - instagram
         - instagram_verified
+        - verified
+        - verified_domain
         - claimed
         - owner_id
       filter:
@@ -142,16 +144,6 @@ select_permissions:
             owner_id:
               _eq: X-Hasura-User-Id
 update_permissions:
-  - role: narval_admin
-    permission:
-      columns:
-        - instagram_verified
-      filter:
-        instagram:
-          _neq: ""
-        profile_setup:
-          _eq: true
-      check: null
   - role: user
     permission:
       columns:

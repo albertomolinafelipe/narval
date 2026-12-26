@@ -13,6 +13,7 @@ import { normalizeToHandle } from "@/lib/startup/social-input";
 import PrefixInput from "@/app/_components/shared/prefix-input";
 import { Button } from "@/components/ui/button";
 import { useProfileEdit } from "./edit-context";
+import { InstagramVerification } from "./instagram-verification";
 import { useInlineEdit } from "./editable";
 
 interface LinkDef {
@@ -34,7 +35,10 @@ const SOCIAL_LINKS: LinkDef[] = SOCIAL_PLATFORMS.map((p) => ({
   Icon: p.Icon,
   placeholder: p.placeholder,
   getValue: p.get,
-  saveValue: (suffix) => ({ [p.id]: suffix ? `${p.prefix}${suffix}` : "" }),
+  saveValue: (suffix) => {
+    const handle = p.id === "instagram" ? suffix.replace(/^@/, "") : suffix;
+    return { [p.id]: handle ? `${p.prefix}${handle}` : "" };
+  },
 }));
 
 const LINKS: LinkDef[] = [
@@ -129,17 +133,34 @@ function EditableLink({
     }
 
     return (
-      <button
-        type="button"
-        onClick={edit.start}
-        className="group flex items-center gap-2 text-sm text-text transition hover:text-brand/80"
-      >
-        {inner}
-        <Pencil
-          size={13}
-          className="shrink-0 text-text-subtle opacity-0 transition group-hover:opacity-100"
-        />
-      </button>
+      <div className="flex min-w-0 flex-col items-start gap-2">
+        <button
+          type="button"
+          onClick={edit.start}
+          className="group flex items-center gap-2 text-sm text-text transition hover:text-brand/80"
+        >
+          {inner}
+          <Pencil
+            size={13}
+            className="shrink-0 text-text-subtle opacity-0 transition group-hover:opacity-100"
+          />
+        </button>
+        {def.id === "instagram" &&
+          value &&
+          !verified &&
+          startup.claimed &&
+          (startup.profile_setup ? (
+            <InstagramVerification
+              key={value}
+              id={startup.id}
+              instagram={value}
+            />
+          ) : (
+            <p className="text-xs text-text-muted">
+              Publish your profile to verify Instagram.
+            </p>
+          ))}
+      </div>
     );
   }
 

@@ -7,6 +7,8 @@ import {
 import { request } from "../src/lib/graphql/request.ts";
 import {
   MyProfileDocument,
+  MyInstagramRequestDocument,
+  RequestInstagramVerificationDocument,
   VerifyStartupDomainDocument,
   CreateProfileDocument,
   EditProfileDocument,
@@ -239,17 +241,77 @@ async function check() {
   );
   const instagram = "https://instagram.com/example";
   await edit(owner, id, { instagram });
-  const verify = (handle) =>
-    adminRequest(admin, SetInstagramVerifiedDocument, {
+  const ask = async (client, startup = id, handle = instagram) =>
+    (
+      await query(client, RequestInstagramVerificationDocument, {
+        id: startup,
+        instagram: handle,
+      })
+    ).request_instagram_verification;
+  const pending = async (client) =>
+    (await query(client, MyInstagramRequestDocument, { id }))
+      .pending_instagram_requests;
+  const review = async (
+    requestId,
+    handle = instagram,
+    verified = true,
+    startup = id,
+  ) =>
+    (
+      await adminRequest(admin, SetInstagramVerifiedDocument, {
+        id: startup,
+        instagram: handle,
+        verified,
+        requestId,
+      })
+    ).review_instagram;
+  const adminPending = async () =>
+    (await directory()).pending_instagram_requests.find(
+      (r) => r.startup_id === id,
+    );
+  assert.deepEqual(await ask(other), []);
+  assert.deepEqual(await ask(owner, id, "stale"), []);
+  assert.deepEqual(await review(null), []);
+  const [challenge] = await ask(owner);
+  assert.match(challenge.code, /^NRV-[0-9]{6}$/);
+  assert.deepEqual(await ask(owner), [challenge]);
+  assert.deepEqual(await pending(owner), [challenge]);
+  assert.deepEqual(await pending(other), []);
+  const anonymous = await local(
+    "graphql",
+    "",
+    JSON.stringify({ query: "{pending_instagram_requests {code}}" }),
+    false,
+  );
+  assert(JSON.parse(anonymous.data).errors?.length);
+  const first = await adminPending();
+  assert.equal(first.code, challenge.code);
+  await assert.rejects(
+    query(owner, SetInstagramVerifiedDocument, {
       id,
-      instagram: handle,
+      instagram,
       verified: true,
-    });
-  assert.equal((await verify("stale")).update_startups.affected_rows, 0);
-  assert.equal((await verify(instagram)).update_startups.affected_rows, 1);
+      requestId: first.request_id,
+    }),
+  );
+  assert.deepEqual(await review(first.request_id, "stale"), []);
+  assert.deepEqual(await review(crypto.randomUUID()), []);
+  await edit(owner, id, { instagram: "https://instagram.com/changed" });
+  await edit(owner, id, { instagram });
+  assert.deepEqual(await pending(owner), []);
+  await ask(owner);
+  assert.deepEqual(await review(first.request_id), []);
+  const current = await adminPending();
+  assert.deepEqual(await review(current.request_id), [{ id }]);
+  assert.deepEqual(await review(current.request_id), []);
+  assert.deepEqual(await pending(owner), []);
+  assert.deepEqual(await ask(owner), []);
   assert(
     (await directory()).startups.find((s) => s.id === id).instagram_verified,
   );
+  assert.deepEqual(await review(null, instagram, false), [{ id }]);
+  await ask(owner);
+  await review((await adminPending()).request_id);
   await edit(owner, id, { instagram: "different" });
   assert.equal(
     (await directory()).startups.find((s) => s.id === id).instagram_verified,
@@ -276,7 +338,14 @@ async function check() {
   assert.equal(changed.tagline, "Admin edit");
   assert.equal(changed.owner_id, custodian);
   assert.equal(changed.claimed, false);
-  await editShell(admin, { website });
+  await editShell(admin, { website, instagram });
+  assert.deepEqual(await ask(admin, shell.id), []);
+  assert.deepEqual(await review(null, instagram, true, shell.id), [
+    { id: shell.id },
+  ]);
+  assert.deepEqual(await review(null, instagram, false, shell.id), [
+    { id: shell.id },
+  ]);
   assert.deepEqual(await verifyDomain(admin, shell.id), []);
   const adminImage = await upload(admin, shell.id);
   const secondId = other.getUserSession().user.id;
@@ -348,7 +417,7 @@ async function check() {
     assert.equal(await exists(file), false);
   assert.equal(await exists(otherImage), true);
   console.log(
-    "Owner isolation, public photos, admin permissions, company email verification and transfer passed",
+    "Owner isolation, public photos, admin permissions, company email, Instagram requests and transfer passed",
   );
 }
 try {

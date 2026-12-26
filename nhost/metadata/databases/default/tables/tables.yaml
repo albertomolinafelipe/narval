@@ -16,6 +16,7 @@
 - "!include public_early_adopter_progress.yaml"
 - "!include public_early_adopters.yaml"
 - "!include public_favorites.yaml"
+- "!include public_pending_instagram_requests.yaml"
 - "!include public_startups.yaml"
 - "!include storage_buckets.yaml"
 - "!include storage_files.yaml"
