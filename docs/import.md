@@ -26,7 +26,7 @@ if a different backup or unexpected totals appear.
 
 ## Rehearse on local Nhost
 
-Start the [local stack](../README.md#run-locally) on a fresh branch volume,
+Start the [local stack](development.md#run-locally) on a fresh branch volume,
 sign in with local OTP and [grant the local account the admin role](admin.md).
 Set `CUSTODIAN_ID` to its UUID. Run:
 

@@ -1,7 +1,7 @@
 # Narval documentation
 
-Run commands from the repository root. [Start the website](../README.md#develop-against-hosted-nhost)
-with `make dev` for the live directory, or use the [isolated stack](../README.md#run-locally)
+Run commands from the repository root. [Start the website](development.md#develop-against-hosted-nhost)
+with `make dev` for the live directory, or use the [isolated stack](development.md#run-locally)
 for test accounts, schema changes and permission tests.
 
 ## System map
@@ -24,6 +24,7 @@ counts with a dashboard or assuming a cache problem.
 
 ## Guides
 
+- [Development workflow](development.md) — setup, production data precautions, checks and PR approval.
 - [Backend](backend.md) — tables, authorization, migrations and permission tests.
 - [Administration](admin.md) — grant or revoke access, verify Instagram and transfer a startup.
 - [Profile photos](storage.md) — bucket permissions, database references and deletion.

@@ -1,7 +1,7 @@
 # Frontend
 
 `web/` uses the Next.js App Router, TanStack Query and the Nhost SDK. See
-[setup](../README.md). From the root, `make dev` uses hosted Nhost and
+[setup](development.md). From the root, `make dev` uses hosted Nhost and
 `make dev-local` uses the local stack. Both commands explicitly set the three
 service URLs, overriding Next.js env files. Running npm directly bypasses that
 selection. Only public service URLs belong in `NHOST_AUTH_URL`, `NHOST_GRAPHQL_URL`
