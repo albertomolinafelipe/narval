@@ -1,6 +1,6 @@
 # Narval — agent guide
 
-Start with [setup and commands](README.md) and the [system map](docs/README.md).
+Start with [setup and commands](docs/development.md) and the [system map](docs/README.md).
 Work from the repository root in small, testable slices. Pause for manual
 verification after each slice.
 
