@@ -13,14 +13,14 @@ Use the [isolated stack](#run-locally) for test accounts or anything that writes
    Node 24, run `make install` on first setup, then `make dev`. No Docker required.
 2. Open http://localhost:3000/startups. Edit the code and check the result locally.
 3. Run the [pre-PR checks](#before-opening-a-pr), commit your changes and push
-   your branch. Open a pull request targeting `main` and request a review.
+   your branch. Open a pull request targeting `main`.
 4. Use the PR template with two checkboxes, marking each area changed:
 
    - [ ] Web
    - [ ] Nhost backend
 
    Follow them with 3–5 short bullet points summarizing the changes.
-5. Merge only after **one reviewer approves**, the branch is up to date with
+5. Merge your own PR once the branch is up to date with
    `main` and **Web checks** pass. Merging triggers [deployment](deployments.md).
    Once it succeeds, verify the change on [gonarval.com](https://gonarval.com).
    Starting the dev server, pushing a branch or opening a PR does not deploy code.

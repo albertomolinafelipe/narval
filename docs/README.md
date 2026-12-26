@@ -24,7 +24,7 @@ counts with a dashboard or assuming a cache problem.
 
 ## Guides
 
-- [Development workflow](development.md) — setup, production data precautions, checks and PR approval.
+- [Development workflow](development.md) — setup, production data precautions, checks and merging PRs.
 - [Backend](backend.md) — tables, authorization, migrations and permission tests.
 - [Administration](admin.md) — grant or revoke access, verify Instagram and transfer a startup.
 - [Profile photos](storage.md) — bucket permissions, database references and deletion.
