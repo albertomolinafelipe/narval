@@ -78,3 +78,32 @@ it("shows visitors a text-only product and hides the tab when empty", () => {
     "true",
   );
 });
+
+it("opens the tab a link's hash names, until the reader picks another", async () => {
+  window.location.hash = "#product";
+  render(<ProfileTabs startup={startup} />);
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Product" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    ),
+  );
+  click("Overview");
+  expect(screen.getByRole("button", { name: "Overview" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  window.location.hash = "";
+});
+
+it("ignores a hash that names no tab", async () => {
+  window.location.hash = "#nonsense";
+  render(<ProfileTabs startup={startup} />);
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Overview" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    ),
+  );
+  window.location.hash = "";
+});

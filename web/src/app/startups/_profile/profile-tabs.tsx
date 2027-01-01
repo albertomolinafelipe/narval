@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, useState } from "react";
+import { Activity, useEffect, useState } from "react";
 import type { Startup } from "@/lib/startup/profile";
 import { useProfileEdit } from "./edit-context";
 import { OverviewTab } from "./overview-tab";
@@ -44,15 +44,44 @@ const TABS: TabDef[] = [
   },
 ];
 
+const isTabId = (value: string): value is TabId =>
+  TABS.some((tab) => tab.id === value);
+
+/**
+ * A link can open a profile at one of its tabs — `…/in/<id>#opportunities`,
+ * as the Talent and Raising lists do. Read after mount and on every change,
+ * because a URL's hash never reaches the server.
+ */
+function useHashTab(): TabId | null {
+  const [fromHash, setFromHash] = useState<TabId | null>(null);
+
+  useEffect(() => {
+    const read = () => {
+      const id = window.location.hash.slice(1);
+      setFromHash(isTabId(id) ? id : null);
+    };
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
+
+  return fromHash;
+}
+
 export function ProfileTabs({ startup }: { startup: Startup }) {
   const { isOwner } = useProfileEdit();
-  const [selected, setActive] = useState<TabId>("overview");
+  // Null until something picks a tab, so a link's hash wins over the default
+  // but never over a tab the reader has pressed.
+  const [selected, setActive] = useState<TabId | null>(null);
+  const hashTab = useHashTab();
 
   const visibleTabs = TABS.filter((tab) => isOwner || !tab.isEmpty?.(startup));
 
-  const active = visibleTabs.some((tab) => tab.id === selected)
-    ? selected
-    : "overview";
+  const wanted = selected ?? hashTab;
+  const active =
+    wanted && visibleTabs.some((tab) => tab.id === wanted)
+      ? wanted
+      : "overview";
 
   return (
     <div className="flex flex-col">

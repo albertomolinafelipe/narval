@@ -196,7 +196,7 @@ function OpportunityRow({
             link of its own still opens the profile. The document chips opt
             back out by sitting above it. */}
         <Link
-          href={startupPath(startup)}
+          href={startupPath(startup, "opportunities")}
           className="flex min-w-0 flex-1 items-center gap-3.5 after:absolute after:inset-0"
         >
           <div className="shrink-0 transition-transform duration-300 ease-out group-hover:scale-[1.06]">
