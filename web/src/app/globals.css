@@ -26,6 +26,13 @@
   /* Success */
   --success: #16a34a;
 
+  /* Raise — the money half of Opportunities, kept apart from brand blue so a
+     round never reads as an open role at a glance. */
+  --raise: #047857;
+  --raise-fg: #ffffff;
+  --raise-subtle: #d1fae5;
+  --raise-text: #047857;
+
   /* WIP / coming-soon */
   --wip-text: #ca8a04;
 
@@ -73,6 +80,12 @@
   /* Success */
   --success: #22c55e;
 
+  /* Raise */
+  --raise: #10b981;
+  --raise-fg: #052e16;
+  --raise-subtle: #1e293b;
+  --raise-text: #34d399;
+
   /* WIP / coming-soon */
   --wip-text: #eab308;
 
@@ -107,6 +120,11 @@
 
   --color-danger: var(--danger);
   --color-success: var(--success);
+
+  --color-raise: var(--raise);
+  --color-raise-fg: var(--raise-fg);
+  --color-raise-subtle: var(--raise-subtle);
+  --color-raise-text: var(--raise-text);
 
   --color-wip-text: var(--wip-text);
 

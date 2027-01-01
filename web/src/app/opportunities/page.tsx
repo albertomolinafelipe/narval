@@ -1,23 +1,9 @@
-import type { Metadata } from "next";
-import AppHeader from "@/app/_components/layout/app-header";
-import OpportunitiesClient from "./opportunities-client";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Opportunities",
-  description:
-    "Who's hiring and who's raising, across every startup on Narval.",
-  openGraph: {
-    title: "Opportunities · Narval",
-    description:
-      "Who's hiring and who's raising, across every startup on Narval.",
-  },
-};
-
+/**
+ * Opportunities was one page holding both halves. They are now Talent and
+ * Raising; the old path stays as a redirect so shared links keep working.
+ */
 export default function OpportunitiesPage() {
-  return (
-    <div className="flex h-screen flex-col overflow-hidden">
-      <AppHeader />
-      <OpportunitiesClient />
-    </div>
-  );
+  redirect("/talent");
 }

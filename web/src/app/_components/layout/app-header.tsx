@@ -37,7 +37,8 @@ const baseTabs: Tab[] = [
   { label: "Startups", href: "/startups", wip: false },
   { label: "Map", href: "/map", wip: false },
   { label: "Awards", href: "/awards", wip: false },
-  { label: "Opportunities", href: "/opportunities", wip: false },
+  { label: "Talent", href: "/talent", wip: false },
+  { label: "Raising", href: "/raising", wip: false },
   { label: "Badges", href: "/badges", wip: false },
   { label: "More soon", href: "#", wip: true },
 ];

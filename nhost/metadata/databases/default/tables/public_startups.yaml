@@ -80,6 +80,8 @@ select_permissions:
         - current_round
         - funding_ask
         - funding_use
+        - has_pitch_deck
+        - has_financials
         - is_hiring
         - open_roles
         - contributing_text
@@ -127,6 +129,8 @@ select_permissions:
         - current_round
         - funding_ask
         - funding_use
+        - has_pitch_deck
+        - has_financials
         - is_hiring
         - open_roles
         - contributing_text
@@ -171,6 +175,8 @@ update_permissions:
         - current_round
         - funding_ask
         - funding_use
+        - has_pitch_deck
+        - has_financials
         - is_hiring
         - open_roles
         - contributing_text

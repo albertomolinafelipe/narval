@@ -47,6 +47,8 @@ fragment ProfileFields on startups {
   current_round
   funding_ask
   funding_use
+  has_pitch_deck
+  has_financials
   is_hiring
   open_roles
   contributing_text

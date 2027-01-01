@@ -24,6 +24,7 @@ export type OpenRole = z.infer<typeof openRole>;
 export type RoleArea = (typeof ROLE_AREAS)[number];
 export type RolePlace = (typeof ROLE_PLACES)[number];
 export type RoleCommitment = (typeof ROLE_COMMITMENTS)[number];
+export type FundingRound = (typeof FUNDING_ROUNDS)[number];
 
 const founder = z.object({
   id: z.uuid(),
@@ -61,6 +62,8 @@ const editable = z.strictObject({
   current_round: z.enum(FUNDING_ROUNDS),
   funding_ask: z.string(),
   funding_use: z.string(),
+  has_pitch_deck: z.boolean(),
+  has_financials: z.boolean(),
   is_hiring: z.boolean(),
   open_roles: z.string(),
   contributing_text: z.string(),

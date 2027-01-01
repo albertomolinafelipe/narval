@@ -4,12 +4,17 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  BarChart3,
   Building2,
   CalendarDays,
+  Check,
+  FileText,
+  Lock,
   Mail,
   MapPin,
   TrendingUp,
   Users,
+  X,
 } from "lucide-react";
 import type { Startup } from "@/lib/startup/profile";
 import { formatLocation } from "@/lib/startup/location";
@@ -19,6 +24,7 @@ import { FUNDING_ROUNDS } from "@/lib/enums";
 import { parseOpenRoles, roleTags } from "@/lib/startup/roles";
 import { formatEuros } from "@/lib/startup/money";
 import { EmptyState } from "./ui";
+import { SlideSwitch } from "@/components/ui/slide-switch";
 import { EditableText, EditableSelect, EditableToggle } from "./editable";
 import { RolesEditor } from "./roles-editor";
 import { useProfileEdit } from "./edit-context";
@@ -102,6 +108,85 @@ function Facts({ startup }: { startup: Startup }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * The two documents every investor asks for. The row says whether the startup
+ * has one; the document itself never passes through Narval, so asking for it
+ * goes through the card's one action and the founder knows who asked.
+ */
+function MaterialRow({
+  field,
+  label,
+  icon,
+  has,
+}: {
+  field: "has_pitch_deck" | "has_financials";
+  label: string;
+  icon: ReactNode;
+  has: boolean;
+}) {
+  const { isOwner, isSaving, save } = useProfileEdit();
+
+  return (
+    <li className="flex items-center gap-3 rounded-lg border border-border px-3 py-2.5">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-bg-subtle text-text-muted">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1 text-sm font-medium text-text">
+        {label}
+      </span>
+
+      {isOwner ? (
+        <SlideSwitch
+          checked={has}
+          aria-label={label}
+          className={isSaving ? "pointer-events-none opacity-50" : undefined}
+          checkedClassName="bg-raise-subtle border-raise/40"
+          onCheckedChange={(next) =>
+            !isSaving &&
+            save({ [field]: next }).catch(() => {
+              /* context reports failures */
+            })
+          }
+        >
+          {has ? (
+            <Check size={14} className="text-raise-text" />
+          ) : (
+            <X size={14} className="text-text-subtle" />
+          )}
+        </SlideSwitch>
+      ) : has ? (
+        <Pill label="Available" variant="raise" />
+      ) : (
+        <Pill label="Not shared" icon={<Lock size={13} />} />
+      )}
+    </li>
+  );
+}
+
+function InvestorMaterials({ startup }: { startup: Startup }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-[0.7rem] uppercase tracking-wide text-text-subtle">
+        Investor materials
+      </span>
+      <ul className="grid gap-2">
+        <MaterialRow
+          field="has_pitch_deck"
+          label="Pitch deck"
+          icon={<FileText size={16} />}
+          has={!!startup.has_pitch_deck}
+        />
+        <MaterialRow
+          field="has_financials"
+          label="Financial information"
+          icon={<BarChart3 size={16} />}
+          has={!!startup.has_financials}
+        />
+      </ul>
+    </div>
   );
 }
 
@@ -248,6 +333,8 @@ function Raising({ startup }: { startup: Startup }) {
         </p>
       )}
 
+      <InvestorMaterials startup={startup} />
+
       <Contact
         field="contact_funding"
         value={startup.contact_funding ?? ""}
@@ -333,13 +420,23 @@ export function OpportunitiesTab({ startup }: { startup: Startup }) {
         {(startup.is_raising || isOwner) && <Raising startup={startup} />}
       </div>
 
-      <Link
-        href="/opportunities"
-        className="flex items-center gap-1.5 text-xs font-medium text-brand-text hover:underline"
-      >
-        See what every startup on Narval is asking for
-        <ArrowRight size={13} />
-      </Link>
+      {/* One link per half, because they are now separate pages. */}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Link
+          href="/talent"
+          className="flex items-center gap-1.5 text-xs font-medium text-brand-text hover:underline"
+        >
+          See every role open on Narval
+          <ArrowRight size={13} />
+        </Link>
+        <Link
+          href="/raising"
+          className="flex items-center gap-1.5 text-xs font-medium text-raise-text hover:underline"
+        >
+          See every startup raising on Narval
+          <ArrowRight size={13} />
+        </Link>
+      </div>
     </div>
   );
 }
