@@ -462,6 +462,10 @@ export function GooeyNav({
     canvas.style.display = pipeline ? "block" : "none";
 
     const view = { width: 0, height: 0 };
+    // Narval's own: the bar sits against the top of the window, so a particle
+    // thrown upwards is cut off by the edge of the screen. This is how much
+    // room there is above the nav, in the stage's own coordinates.
+    const sky = { limit: -MARGIN };
     let rects: Rect[] = [];
     let target = -1;
     const pills = new Map<number, PillState>();
@@ -478,6 +482,7 @@ export function GooeyNav({
     const measure = () => {
       const box = stage.getBoundingClientRect();
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      sky.limit = Math.max(-MARGIN, -box.top + box.height * 0.34);
       view.width = box.width;
       view.height = box.height;
       const outerWidth = box.width + MARGIN * 2;
@@ -602,6 +607,9 @@ export function GooeyNav({
       const burst = reach * (0.7 + Math.random() * 0.6);
       const swing = reach * (0.55 + Math.random() * 0.55);
       const carry = Math.min(duration / 3, 0.12);
+      // Narval's own: what does not fit above the bar is reflected downwards,
+      // so the particles keep the reach they were given and stay on screen.
+      const under = (y: number) => (y < sky.limit ? 2 * sky.limit - y : y);
       drop.index = index;
       drop.start = now;
       drop.duration = duration;
@@ -609,9 +617,13 @@ export function GooeyNav({
         drop.x,
         drop.y,
         fresh ? drop.x + Math.cos(out) * burst * 1.6 : drop.x + drop.vx * carry,
-        fresh ? drop.y + Math.sin(out) * burst * 1.6 : drop.y + drop.vy * carry,
+        under(
+          fresh
+            ? drop.y + Math.sin(out) * burst * 1.6
+            : drop.y + drop.vy * carry,
+        ),
         ex + Math.cos(into) * swing * 1.5,
-        ey + Math.sin(into) * swing * 1.5,
+        under(ey + Math.sin(into) * swing * 1.5),
         ex,
         ey,
       ];

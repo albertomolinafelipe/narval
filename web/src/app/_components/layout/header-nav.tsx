@@ -19,6 +19,15 @@ const PILL = {
   dark: "#3b82f6", // --brand (dark)
 };
 
+/**
+ * Each page of the site renders its own header, so moving between sections
+ * tears this component down and builds it again — and a nav that is born on
+ * the section you just arrived at has nothing to animate. The index survives
+ * the rebuild here, outside React, and the new nav starts where the old one
+ * was and flies from there.
+ */
+let cameFrom: number | null = null;
+
 export interface HeaderNavProps {
   items: GooeyNavItem[];
   /** Which item the current route is in, or -1 for a page outside them all. */
@@ -51,6 +60,21 @@ export function HeaderNav({ items, activeIndex }: HeaderNavProps) {
   const cache = useQueryClient();
   const theme = resolvedTheme === "dark" ? "dark" : "light";
   const wide = useWideEnough();
+  const [origin, setOrigin] = useState<number | null>(() =>
+    cameFrom !== null && cameFrom !== activeIndex ? cameFrom : null,
+  );
+
+  useEffect(() => {
+    cameFrom = activeIndex;
+  }, [activeIndex]);
+
+  // One frame at the section we came from, long enough for the pill to be put
+  // there, then hand it the real one and let it make the journey.
+  useEffect(() => {
+    if (!wide || origin === null) return;
+    const frame = requestAnimationFrame(() => setOrigin(null));
+    return () => cancelAnimationFrame(frame);
+  }, [wide, origin]);
 
   if (!wide) return null;
 
@@ -63,7 +87,7 @@ export function HeaderNav({ items, activeIndex }: HeaderNavProps) {
     >
       <GooeyNav
         items={items}
-        activeIndex={activeIndex}
+        activeIndex={origin ?? activeIndex}
         theme={theme}
         color={PILL[theme]}
         activeTextColor="#ffffff" // --brand-fg, in both themes
