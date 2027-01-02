@@ -19,6 +19,8 @@ interface Props {
   /** Arrived since the reader was last here. */
   isNew?: boolean;
   onClick: () => void;
+  /** A second click on the row: opens the startup's own page. */
+  onOpen?: () => void;
 }
 
 /** Past this many rows the stagger would out-run the reader's attention. */
@@ -111,6 +113,7 @@ export function StartupListRow({
   animate = false,
   isNew = false,
   onClick,
+  onOpen,
 }: Props) {
   const links = expanded ? parseProductLinks(s.product_links) : {};
 
@@ -128,9 +131,18 @@ export function StartupListRow({
     >
       <button
         type="button"
-        onClick={onClick}
+        // One click opens the row here; a second one, straight after, goes to
+        // the startup itself. `detail` counts the clicks of a run, so this
+        // needs no timer and the first click still does its own work.
+        onClick={(event) => {
+          if (event.detail >= 2 && onOpen) {
+            onOpen();
+            return;
+          }
+          onClick();
+        }}
         aria-pressed={selected}
-        className={`group relative flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors duration-200 ${
+        className={`group relative flex w-full select-none items-center gap-3.5 px-4 py-3.5 text-left transition-colors duration-200 ${
           selected
             ? "bg-brand-subtle/40"
             : s.has_boosted
