@@ -92,7 +92,7 @@ export function HeaderNav({ items, activeIndex }: HeaderNavProps) {
         color={PILL[theme]}
         activeTextColor="#ffffff" // --brand-fg, in both themes
         size="md"
-        frame
+        frame={false}
         particleCount={15}
         spread={56}
         animationTime={600}
