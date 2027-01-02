@@ -1,6 +1,7 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import type {
   OpenRole,
   RoleArea,
@@ -34,6 +35,7 @@ export function RolesEditor({ startup }: { startup: Startup }) {
     encodeOpenRoles,
   );
   const { saving: isSaving, dirty, onSave, onCancel } = actions;
+  const [openDetails, setOpenDetails] = useState<Record<number, boolean>>({});
 
   const update = (index: number, patch: Partial<OpenRole>) =>
     setDraft((rows) =>
@@ -102,6 +104,104 @@ export function RolesEditor({ startup }: { startup: Startup }) {
                   onChange={(v) => update(index, { place: v })}
                 />
               </div>
+
+              {/* Everything a candidate reads before writing. Folded away,
+                  because a title and three pickers are enough to list a role
+                  and most of this is written once. */}
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenDetails((rows) => ({
+                    ...rows,
+                    [index]: !rows[index],
+                  }))
+                }
+                aria-expanded={!!openDetails[index]}
+                className="flex items-center gap-1 self-start text-xs font-medium text-text-muted transition-colors hover:text-text"
+              >
+                <ChevronDown
+                  size={13}
+                  className={`transition-transform duration-200 ${
+                    openDetails[index] ? "rotate-180" : ""
+                  }`}
+                />
+                {describeDetails(role)}
+              </button>
+
+              {openDetails[index] && (
+                <div className="flex flex-col gap-2 border-t border-border pt-2.5">
+                  <Field label="About the role">
+                    <textarea
+                      rows={3}
+                      value={role.summary ?? ""}
+                      maxLength={600}
+                      placeholder="What the job is, in a couple of lines."
+                      disabled={isSaving}
+                      onChange={(e) =>
+                        update(index, { summary: e.target.value })
+                      }
+                      className={`${inputBase} w-full resize-y`}
+                    />
+                  </Field>
+
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <Lines
+                      label="What you'll do"
+                      value={role.duties ?? []}
+                      disabled={isSaving}
+                      onChange={(duties) => update(index, { duties })}
+                    />
+                    <Lines
+                      label="What we're looking for"
+                      value={role.wants ?? []}
+                      disabled={isSaving}
+                      onChange={(wants) => update(index, { wants })}
+                    />
+                  </div>
+
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    <Field label="Salary range">
+                      <input
+                        type="text"
+                        value={role.salary ?? ""}
+                        maxLength={60}
+                        placeholder="€40K – €55K"
+                        disabled={isSaving}
+                        onChange={(e) =>
+                          update(index, { salary: e.target.value })
+                        }
+                        className={`${inputBase} w-full`}
+                      />
+                    </Field>
+                    <Field label="Reports to">
+                      <input
+                        type="text"
+                        value={role.reports_to ?? ""}
+                        maxLength={60}
+                        placeholder="Head of Product"
+                        disabled={isSaving}
+                        onChange={(e) =>
+                          update(index, { reports_to: e.target.value })
+                        }
+                        className={`${inputBase} w-full`}
+                      />
+                    </Field>
+                    <Field label="Start date">
+                      <input
+                        type="text"
+                        value={role.start ?? ""}
+                        maxLength={60}
+                        placeholder="As soon as possible"
+                        disabled={isSaving}
+                        onChange={(e) =>
+                          update(index, { start: e.target.value })
+                        }
+                        className={`${inputBase} w-full`}
+                      />
+                    </Field>
+                  </div>
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -183,5 +283,75 @@ function Picker<T extends string>({
         ))}
       </select>
     </label>
+  );
+}
+
+/** Says whether a role already carries detail, so the owner knows before
+ *  opening it whether there is anything in there. */
+function describeDetails(role: OpenRole): string {
+  const filled = [
+    role.summary,
+    role.duties?.length,
+    role.wants?.length,
+    role.salary,
+    role.reports_to,
+    role.start,
+  ].filter(Boolean).length;
+  return filled > 0 ? `Details (${filled})` : "Add details";
+}
+
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-[0.7rem] uppercase tracking-wide text-text-subtle">
+        {label}
+      </span>
+      {children}
+    </label>
+  );
+}
+
+/**
+ * A short list typed as lines. One textarea rather than a row of inputs with
+ * their own add and remove buttons: the owner is writing bullet points, and
+ * a line break is how anyone writes those.
+ */
+function Lines({
+  label,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  value: string[];
+  disabled: boolean;
+  onChange: (value: string[]) => void;
+}) {
+  return (
+    <Field label={`${label} (one per line)`}>
+      <textarea
+        rows={4}
+        value={value.join("\n")}
+        disabled={disabled}
+        placeholder="One point per line"
+        onChange={(e) =>
+          onChange(
+            e.target.value
+              .split("\n")
+              // Keeps a line the owner is still typing, drops the empties on
+              // the way out; the schema caps the list at six.
+              .map((line) => line.trimStart())
+              .slice(0, 6),
+          )
+        }
+        className={`${inputBase} w-full resize-y`}
+      />
+    </Field>
   );
 }

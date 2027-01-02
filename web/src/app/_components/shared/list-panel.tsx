@@ -59,14 +59,16 @@ export function Pill({
 }: {
   icon?: React.ReactNode;
   label: string;
-  variant?: "default" | "accent" | "code";
+  variant?: "default" | "accent" | "code" | "raise";
 }) {
   const cls =
     variant === "accent"
       ? "bg-brand-subtle text-brand-text"
-      : variant === "code"
-        ? "bg-bg-raised font-mono text-text-subtle"
-        : "bg-bg-subtle text-text-muted";
+      : variant === "raise"
+        ? "bg-raise-subtle text-raise-text"
+        : variant === "code"
+          ? "bg-bg-raised font-mono text-text-subtle"
+          : "bg-bg-subtle text-text-muted";
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm ${cls}`}

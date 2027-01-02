@@ -24,12 +24,33 @@ export function parseOpenRoles(raw?: string | null): OpenRole[] {
   }
 }
 
-/** The update request carries the list JSON-encoded, like founders and features. */
+/** The update request carries the list JSON-encoded, like founders and features.
+ *  Half-written detail is dropped on the way out — a blank line in a list, a
+ *  field the owner opened and left empty — so only what was actually filled in
+ *  is stored, and the schema never rejects the save over it. */
 export function encodeOpenRoles(roles: OpenRole[]): string {
+  const text = (value?: string) => {
+    const trimmed = value?.trim();
+    return trimmed ? trimmed : undefined;
+  };
+  const lines = (value?: string[]) => {
+    const kept = (value ?? []).map((line) => line.trim()).filter(Boolean);
+    return kept.length > 0 ? kept.slice(0, 6) : undefined;
+  };
+
   return JSON.stringify(
     roles
       .filter((role) => !!role.title?.trim())
-      .map((role) => ({ ...role, title: role.title.trim() })),
+      .map((role) => ({
+        ...role,
+        title: role.title.trim(),
+        summary: text(role.summary),
+        duties: lines(role.duties),
+        wants: lines(role.wants),
+        salary: text(role.salary),
+        reports_to: text(role.reports_to),
+        start: text(role.start),
+      })),
   );
 }
 

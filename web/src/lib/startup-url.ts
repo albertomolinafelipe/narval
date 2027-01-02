@@ -5,15 +5,20 @@
  * else lives at the internal canonical `/startups/in/<uuid>`. UUID remains the
  * only internal identity — the domain is purely a public URL alias.
  */
-export function startupPath(startup: {
-  id: string;
-  verified?: boolean;
-  verified_domain?: string;
-}): string {
-  if (startup.verified && startup.verified_domain) {
-    return `/startups/${startup.verified_domain}`;
-  }
-  return `/startups/in/${startup.id}`;
+export function startupPath(
+  startup: {
+    id: string;
+    verified?: boolean;
+    verified_domain?: string;
+  },
+  /** Opens the profile at one of its tabs instead of Overview. */
+  tab?: "opportunities" | "product" | "metrics" | "contributing",
+): string {
+  const base =
+    startup.verified && startup.verified_domain
+      ? `/startups/${startup.verified_domain}`
+      : `/startups/in/${startup.id}`;
+  return tab ? `${base}#${tab}` : base;
 }
 
 /**

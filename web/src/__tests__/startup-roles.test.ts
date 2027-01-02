@@ -87,3 +87,41 @@ describe("hasOpenRoles", () => {
     expect(hasOpenRoles(make(false, [{ title: "Backend" }]))).toBe(false);
   });
 });
+
+describe("a role's detail", () => {
+  it("keeps what the owner filled in and drops what they left blank", () => {
+    const encoded = encodeOpenRoles([
+      {
+        title: "  Product Designer  ",
+        summary: "   ",
+        duties: ["Design flows", "  ", "Lead the system"],
+        wants: [],
+        salary: " €40K – €55K ",
+        reports_to: "",
+        start: "As soon as possible",
+      },
+    ]);
+    const [role] = parseOpenRoles(encoded);
+
+    expect(role.title).toBe("Product Designer");
+    expect(role.summary).toBeUndefined();
+    expect(role.duties).toEqual(["Design flows", "Lead the system"]);
+    expect(role.wants).toBeUndefined();
+    expect(role.salary).toBe("€40K – €55K");
+    expect(role.reports_to).toBeUndefined();
+    expect(role.start).toBe("As soon as possible");
+  });
+
+  it("caps a list at six lines, so one role cannot run away with the card", () => {
+    const lines = Array.from({ length: 9 }, (_, i) => `Point ${i + 1}`);
+    const [role] = parseOpenRoles(
+      encodeOpenRoles([{ title: "Backend", duties: lines }]),
+    );
+    expect(role.duties).toHaveLength(6);
+  });
+
+  it("reads a role that carries nothing but a title", () => {
+    const [role] = parseOpenRoles(encodeOpenRoles([{ title: "Backend" }]));
+    expect(role).toEqual({ title: "Backend" });
+  });
+});

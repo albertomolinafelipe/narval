@@ -11,7 +11,8 @@ const paths = [
   "/startups",
   "/map",
   "/awards",
-  "/opportunities",
+  "/talent",
+  "/raising",
   "/badges",
   "/about",
 ];
