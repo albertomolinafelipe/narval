@@ -2,22 +2,35 @@
 
 import { useState, useMemo, type ReactNode } from "react";
 import Link from "next/link";
+import type { LucideIcon } from "lucide-react";
 import {
+  ArrowUpRight,
   BarChart3,
+  Building2,
+  CalendarDays,
   ChevronRight,
+  Code2,
+  Database,
   FileText,
+  Handshake,
   Lock,
   Mail,
   MapPin,
+  Palette,
+  PenLine,
   Rocket,
+  Settings2,
+  Tag,
   TrendingUp,
   Users,
+  Wifi,
 } from "lucide-react";
 import { Avatar } from "@/app/_components/shared/list-panel";
 import { StartupName } from "@/app/_components/shared/startup-name";
 import { useStartupsQuery } from "@/lib/api/use-startups-query";
 import { startupPath } from "@/lib/startup-url";
-import { roleTags, roleLabel } from "@/lib/startup/roles";
+import { roleLabel } from "@/lib/startup/roles";
+import type { OpenRole } from "@/lib/startup/profile";
 import { formatEuros } from "@/lib/startup/money";
 import { formatLocation } from "@/lib/startup/location";
 import { FUNDING_ROUNDS, ROLE_AREAS } from "@/lib/enums";
@@ -99,6 +112,62 @@ function StagePill({
 }
 
 /** Role facts read as metadata beside the startup, not as their own controls. */
+/**
+ * A role's own facts — what it does, how much of a week it takes, and from
+ * where. Each keeps its icon down the list, so a reader can pick out the one
+ * they care about without reading the words.
+ */
+const AREA_ICONS: Record<string, LucideIcon> = {
+  engineering: Code2,
+  design: Palette,
+  growth: BarChart3,
+  sales: Handshake,
+  operations: Settings2,
+  content: PenLine,
+  data: Database,
+  other: Tag,
+};
+
+const PLACE_ICONS: Record<string, LucideIcon> = {
+  remote: Wifi,
+  hybrid: MapPin,
+  "on-site": Building2,
+};
+
+function roleFacts(role: OpenRole): { label: string; Icon: LucideIcon }[] {
+  const facts: { label: string; Icon: LucideIcon }[] = [];
+  if (role.area)
+    facts.push({
+      label: roleLabel(role.area),
+      Icon: AREA_ICONS[role.area] ?? Tag,
+    });
+  if (role.commitment)
+    facts.push({ label: roleLabel(role.commitment), Icon: CalendarDays });
+  if (role.place)
+    facts.push({
+      label: roleLabel(role.place),
+      Icon: PLACE_ICONS[role.place] ?? MapPin,
+    });
+  return facts;
+}
+
+/** What an application's mail says it is about, so a founder can sort them. */
+function mailtoForRole(contact: string, role: string, name: string): string {
+  const subject = `${role || "Open role"} at ${name} — via Narval`;
+  return `mailto:${contact}?subject=${encodeURIComponent(subject)}`;
+}
+
+/** One of those facts. Sits above the row's stretched link only to keep its
+ *  own hover; it goes nowhere of its own. */
+function RoleFact({ label, Icon }: { label: string; Icon: LucideIcon }) {
+  return (
+    <span className="flex shrink-0 items-center gap-1.5 rounded-lg border border-border/60 bg-bg-subtle/70 px-2.5 py-1.5 text-xs font-medium text-text-muted">
+      <Icon size={13} className="shrink-0 text-text-subtle" />
+      {label}
+    </span>
+  );
+}
+
 function MetaTag({ label }: { label: string }) {
   return (
     <span className="max-w-full truncate rounded-full bg-bg-subtle px-2 py-0.5 text-[0.65rem] font-medium text-text-muted">
@@ -176,7 +245,7 @@ function OpportunityRow({
   const stage =
     !isRole && startup.current_round ? roundLabel(startup.current_round) : null;
 
-  const tags = isRole && item.role ? roleTags(item.role) : [];
+  const facts = isRole && item.role ? roleFacts(item.role) : [];
   const contact = isRole ? startup.contact_talent : startup.contact_funding;
 
   // The after: hairline is inset, the way a grouped list separates its rows.
@@ -203,25 +272,34 @@ function OpportunityRow({
             <Avatar entity={startup} size={11} />
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            {/* Wraps rather than truncates: the row's subject is what it is for.
-              The kind is not labelled here — the page it sits on says it. */}
+          {/* Who is offering. On Talent it holds a column of its own, so the
+              role titles start on one line down the list. */}
+          <div
+            className={`flex min-w-0 flex-col gap-1 ${
+              isRole ? "flex-1 md:w-52 md:flex-none" : "flex-1"
+            }`}
+          >
+            {/* On a phone the role leads, because that is what is being
+                scanned; the column beside it only exists from md up. */}
+            {isRole && (
+              <span className="truncate text-[0.9375rem] font-semibold tracking-[-0.01em] text-text md:hidden">
+                {headline}
+              </span>
+            )}
+
             <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              {headline ? (
-                <span className="truncate text-[0.9375rem] font-semibold tracking-[-0.01em] text-text">
-                  {headline}
-                </span>
-              ) : (
-                <StartupName
-                  startup={startup}
-                  size={13}
-                  className="text-[0.9375rem] font-semibold tracking-[-0.01em] text-text"
-                />
-              )}
+              <StartupName
+                startup={startup}
+                size={13}
+                className={
+                  isRole
+                    ? "text-xs text-text-muted md:text-[0.9375rem] md:font-semibold md:tracking-[-0.01em] md:text-text"
+                    : "text-[0.9375rem] font-semibold tracking-[-0.01em] text-text"
+                }
+              />
             </span>
 
             <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
-              {isRole && <StartupName startup={startup} size={11} />}
               {startup.location && (
                 <span className="flex min-w-0 items-center gap-1">
                   <MapPin size={11} className="shrink-0" />
@@ -240,11 +318,30 @@ function OpportunityRow({
                   className="sm:hidden"
                 />
               )}
-              {tags.map((tag) => (
-                <MetaTag key={tag} label={tag} />
+              {/* On a phone the role's facts ride along here, where the row
+                  has no room for a column of its own. */}
+              {facts.map(({ label }) => (
+                <span key={label} className="md:hidden">
+                  <MetaTag label={label} />
+                </span>
               ))}
             </span>
           </div>
+
+          {/* The role itself: the reason the row is on this page. */}
+          {isRole && (
+            <>
+              <span
+                aria-hidden
+                className="h-9 w-px shrink-0 bg-border/60 max-md:hidden"
+              />
+              <span className="hidden min-w-0 flex-1 items-center md:flex">
+                <span className="truncate text-[0.9375rem] font-semibold tracking-[-0.01em] text-text">
+                  {headline}
+                </span>
+              </span>
+            </>
+          )}
 
           {/* What the startup does, in its own words, beside what it is asking
             for. Dropped on narrow screens, where the ask comes first. */}
@@ -261,6 +358,29 @@ function OpportunityRow({
             </div>
           )}
         </Link>
+
+        {isRole && facts.length > 0 && (
+          <div className="hidden shrink-0 items-center gap-2 pl-2 md:flex">
+            {facts.map(({ label, Icon }) => (
+              <RoleFact key={label} label={label} Icon={Icon} />
+            ))}
+          </div>
+        )}
+
+        {/* The row's one action. Above the stretched link, because it writes
+            to the startup instead of opening it. */}
+        {isRole && contact && (
+          <a
+            href={mailtoForRole(contact, headline ?? "", startup.name)}
+            aria-label={`Apply for ${headline ?? "this role"} at ${startup.name}`}
+            className="relative z-10 flex shrink-0 items-center gap-1.5 rounded-lg bg-brand-subtle px-2.5 py-2 text-xs font-semibold text-brand-text transition-colors hover:bg-brand hover:text-brand-fg sm:px-3"
+          >
+            {/* The word is dropped on a phone, where the row needs the
+                space more than the button needs a label. */}
+            <span className="max-sm:hidden">Apply</span>
+            <ArrowUpRight size={14} />
+          </a>
+        )}
 
         {!isRole && (
           <div className="flex shrink-0 items-center gap-3 pl-2 sm:gap-4 sm:pl-4">
@@ -303,14 +423,17 @@ function OpportunityRow({
           </div>
         )}
 
-        {/* The slot is always there, so one startup without a contact address
-            does not shift the row beside it. */}
-        <span
-          className="hidden w-4 shrink-0 justify-center text-text-subtle sm:flex"
-          title={contact ?? undefined}
-        >
-          {contact && <Mail size={13} />}
-        </span>
+        {/* A round's row writes through the profile, so it only marks that an
+            address exists. The slot is always there, so one startup without
+            one does not shift the row beside it. */}
+        {!isRole && (
+          <span
+            className="hidden w-4 shrink-0 justify-center text-text-subtle sm:flex"
+            title={contact ?? undefined}
+          >
+            {contact && <Mail size={13} />}
+          </span>
+        )}
 
         {/* The affordance appears on approach instead of sitting on every row */}
         <ChevronRight
@@ -357,24 +480,29 @@ function StageTab({
   );
 }
 
-/** A headline figure in the Raising banner, read before any single round. */
+/** A headline figure in a board's banner, read before any single row. */
 function Stat({
   icon,
   value,
   label,
   hint,
+  tone,
 }: {
   icon: ReactNode;
   value: string;
   label: string;
   hint?: string;
+  /** The board's colour, so the banner reads as one thing. */
+  tone: string;
 }) {
   return (
     <div
       title={hint}
       className="flex items-center gap-3 rounded-xl border border-border/60 bg-bg/80 px-4 py-3 shadow-sm backdrop-blur-sm"
     >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-raise-subtle text-raise-text">
+      <span
+        className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${tone}`}
+      >
         {icon}
       </span>
       <span className="flex flex-col">
@@ -393,7 +521,6 @@ const COPY: Record<
     title: string;
     blurb: string;
     icon: ReactNode;
-    unit: [one: string, many: string];
     emptyTitle: string;
     emptyBody: string;
   }
@@ -403,7 +530,6 @@ const COPY: Record<
     blurb:
       "Who the startups here are hiring — the roles they are looking to fill right now.",
     icon: <Users size={16} />,
-    unit: ["opening", "openings"],
     emptyTitle: "No one is hiring yet",
     emptyBody: "No startup on Narval is looking for crew right now.",
   },
@@ -411,7 +537,6 @@ const COPY: Record<
     title: "Raising",
     blurb: "Who is raising capital — the rounds they have open right now.",
     icon: <TrendingUp size={16} />,
-    unit: ["round", "rounds"],
     emptyTitle: "No one is raising yet",
     emptyBody: "No startup on Narval has an open round right now.",
   },
@@ -475,6 +600,9 @@ export default function OpportunityBoard({ kind }: { kind: BoardKind }) {
   }, [startups, talent, area, stage, place, sort]);
 
   const startupCount = countStartups(items);
+  const statTone = talent
+    ? "bg-brand-subtle text-brand-text"
+    : "bg-raise-subtle text-raise-text";
   // The banner reports what is on screen, so the figures move with the filters.
   const { total, counted } = useMemo(() => totalFundingAsk(items), [items]);
   const totalLabel = formatEuros(total);
@@ -482,14 +610,14 @@ export default function OpportunityBoard({ kind }: { kind: BoardKind }) {
   return (
     <main className="flex flex-1 flex-col overflow-hidden px-[var(--page-px)]">
       <div className="shrink-0 py-5">
-        {/* Raising leads with the money: how much is being asked for across the
-            board is the first thing an investor wants, before any one round. */}
+        {/* Each board leads with the figure its reader came for: how many roles
+            are open, or how much is being raised — before any single row. */}
         <div
-          className={
+          className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-4 rounded-2xl border px-5 py-5 ${
             talent
-              ? undefined
-              : "flex flex-wrap items-center justify-between gap-x-6 gap-y-4 rounded-2xl border border-raise/20 bg-linear-to-br from-raise-subtle/70 via-bg to-bg px-5 py-5"
-          }
+              ? "border-brand/20 bg-linear-to-br from-brand-subtle/70 via-bg to-bg"
+              : "border-raise/20 bg-linear-to-br from-raise-subtle/70 via-bg to-bg"
+          }`}
         >
           <div>
             <div className="flex items-center gap-2.5">
@@ -510,26 +638,37 @@ export default function OpportunityBoard({ kind }: { kind: BoardKind }) {
             </p>
           </div>
 
-          {!talent && !isLoading && items.length > 0 && (
+          {!isLoading && items.length > 0 && (
             <div className="flex flex-wrap gap-3">
-              {totalLabel && (
+              {talent ? (
                 <Stat
-                  icon={<BarChart3 size={16} />}
-                  value={totalLabel}
-                  label="Total raising"
-                  hint={
-                    counted < items.length
-                      ? `Adds up the ${counted} of ${items.length} rounds with a plain amount.`
-                      : undefined
-                  }
+                  icon={<Users size={16} />}
+                  tone={statTone}
+                  value={String(items.length)}
+                  label={items.length === 1 ? "Open role" : "Open roles"}
                 />
+              ) : (
+                totalLabel && (
+                  <Stat
+                    icon={<BarChart3 size={16} />}
+                    tone={statTone}
+                    value={totalLabel}
+                    label="Total raising"
+                    hint={
+                      counted < items.length
+                        ? `Adds up the ${counted} of ${items.length} rounds with a plain amount.`
+                        : undefined
+                    }
+                  />
+                )
               )}
               <Stat
                 icon={<Rocket size={16} />}
+                tone={statTone}
                 value={String(startupCount)}
-                label={
-                  startupCount === 1 ? "Startup raising" : "Startups raising"
-                }
+                label={`${startupCount === 1 ? "Startup" : "Startups"} ${
+                  talent ? "hiring" : "raising"
+                }`}
               />
             </div>
           )}
@@ -624,13 +763,6 @@ export default function OpportunityBoard({ kind }: { kind: BoardKind }) {
                 ))}
               </select>
             </label>
-          )}
-
-          {talent && !isLoading && items.length > 0 && (
-            <span className="ml-auto pr-1 text-xs tabular-nums text-text-muted">
-              {items.length} {items.length === 1 ? copy.unit[0] : copy.unit[1]}{" "}
-              at {startupCount} {startupCount === 1 ? "startup" : "startups"}
-            </span>
           )}
         </div>
       </div>

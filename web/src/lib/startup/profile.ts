@@ -14,11 +14,22 @@ import type {
   ProfileFieldsFragment,
 } from "../graphql/generated";
 
+const roleLines = z.array(z.string().trim().min(1)).max(6);
+
 export const openRole = z.object({
   title: z.string().trim().min(1),
   area: z.enum(ROLE_AREAS).optional(),
   commitment: z.enum(ROLE_COMMITMENTS).optional(),
   place: z.enum(ROLE_PLACES).optional(),
+  // What a candidate reads before deciding to write. All optional: a startup
+  // that only names the title is still listed, it just says less.
+  summary: z.string().trim().max(600).optional(),
+  duties: roleLines.optional(),
+  wants: roleLines.optional(),
+  /** Free text, because a range, a single figure and "to agree" all occur. */
+  salary: z.string().trim().max(60).optional(),
+  reports_to: z.string().trim().max(60).optional(),
+  start: z.string().trim().max(60).optional(),
 });
 export type OpenRole = z.infer<typeof openRole>;
 export type RoleArea = (typeof ROLE_AREAS)[number];
