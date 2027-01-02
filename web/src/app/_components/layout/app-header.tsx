@@ -115,6 +115,13 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
           />
         </div>
 
+        <span
+          title="Coming soon"
+          className="wip hidden rounded-md px-3 py-1.5 text-sm font-medium lg:inline"
+        >
+          {baseTabs[baseTabs.length - 1].label}
+        </span>
+
         {customTab && (
           <span className="hidden max-w-44 items-center gap-1.5 lg:flex">
             <span className="truncate rounded-md bg-bg-subtle px-3 py-1.5 text-sm font-medium text-text-muted">
@@ -139,12 +146,6 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
 
       {/* Right: what is coming, theme + user (desktop) / chevron (mobile) */}
       <div className="flex shrink-0 items-center gap-3">
-        <span
-          title="Coming soon"
-          className="wip hidden rounded-md px-3 py-1.5 text-sm font-medium lg:inline"
-        >
-          {baseTabs[baseTabs.length - 1].label}
-        </span>
         <div className="flex h-8 items-center">
           <ThemeToggle />
         </div>
