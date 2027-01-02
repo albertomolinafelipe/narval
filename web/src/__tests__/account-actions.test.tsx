@@ -25,7 +25,11 @@ vi.mock("@/lib/user", () => ({
   useMyStartup: () => ({ isSuccess: true, data: null }),
 }));
 vi.mock("@/lib/user/use-user", () => ({ useUser: () => ({ user }) }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+// The header's nav asks the router to navigate, so the mock carries one.
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({ push: vi.fn() }),
+}));
 vi.mock("@/app/_components/auth/auth-modal-context", () => ({
   useAuthModal: () => ({}),
 }));

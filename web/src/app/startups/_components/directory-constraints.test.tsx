@@ -4,6 +4,8 @@ import StartupsClient from "../startups-client";
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("hiring=true"),
+  // A second click on a row asks the router for the startup's own page.
+  useRouter: () => ({ push: vi.fn() }),
 }));
 // Radix sliders require layout measurements that jsdom doesn't provide.
 vi.mock("@/components/ui/slider", () => ({ Slider: () => null }));

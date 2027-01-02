@@ -16,6 +16,7 @@ import { AccountLinks } from "./account-links";
 import { startupEditPath } from "@/lib/startup-url";
 import { StartupName } from "@/app/_components/shared/startup-name";
 import NarvalLogo from "@/app/_components/layout/narval-logo";
+import { HeaderNav } from "@/app/_components/layout/header-nav";
 
 interface Tab {
   label: string;
@@ -42,6 +43,10 @@ const baseTabs: Tab[] = [
   { label: "Badges", href: "/badges", wip: false },
   { label: "More soon", href: "#", wip: true },
 ];
+
+/** The six that can be navigated to. "More soon" is a promise, not a section,
+ *  so it stays out of the nav and keeps its place beside it. */
+const navTabs = baseTabs.filter((tab) => !tab.wip);
 
 export default function AppHeader({ customTab }: AppHeaderProps = {}) {
   const pathname = usePathname();
@@ -71,24 +76,6 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
       }}
     />
   );
-  // Build the tabs array
-  const tabs: (Tab | { label: string; active: boolean; custom: true })[] = [];
-
-  // Add Startups tab
-  tabs.push(baseTabs[0]);
-
-  // Insert custom tab after Startups if provided
-  if (customTab) {
-    tabs.push({
-      label: customTab.label,
-      active: customTab.active ?? true,
-      custom: true as const,
-    });
-  }
-
-  // Add remaining tabs
-  tabs.push(...baseTabs.slice(1));
-
   // Label of the section we're currently in (for the mobile breadcrumb).
   const sectionLabel = customTab
     ? baseTabs[0].label
@@ -99,9 +86,15 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
       ? startupEditPath({ id: user.profile_id })
       : "/startups";
 
+  // Which of the six the reader is in. -1 on the home page, About and the
+  // other pages that belong to no section: the pill then sits nowhere.
+  const activeIndex = customTab
+    ? -1
+    : navTabs.findIndex((tab) => pathname.startsWith(tab.href));
+
   return (
-    <header className="relative flex h-14 flex-shrink-0 items-center justify-between border-b border-border px-[var(--page-px)]">
-      {/* Left: logo + nav tabs (desktop) / breadcrumb (mobile) */}
+    <header className="relative flex h-14 flex-shrink-0 items-center justify-between gap-3 border-b border-border px-[var(--page-px)]">
+      {/* Left: logo, and on a profile the startup it belongs to */}
       <nav className="flex min-w-0 items-center gap-3">
         <Link
           href="/"
@@ -112,59 +105,30 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
         </Link>
         <div className="h-4 w-px bg-border" />
 
-        {/* Desktop tabs */}
-        <div className="hidden items-center gap-3 lg:flex">
-          {tabs.map((tab, index) => {
-            // Handle custom tab
-            if ("custom" in tab) {
-              return (
-                <span
-                  key={`custom-${index}`}
-                  className="flex items-center gap-1.5"
-                >
-                  <ChevronRight size={14} className="text-text-subtle" />
-                  <span className="max-w-44 rounded-md bg-bg-subtle px-3 py-1.5 text-sm font-medium text-text-muted">
-                    {profileLabel}
-                  </span>
-                </span>
-              );
-            }
-
-            // Handle WIP tabs
-            if (tab.wip) {
-              return (
-                <span
-                  key={tab.label}
-                  title="Coming soon"
-                  className="wip rounded-md px-3 py-1.5 text-sm font-medium"
-                >
-                  {tab.label}
-                </span>
-              );
-            }
-
-            // Handle regular tabs
-            // When a custom tab is present, always make the first tab clickable (never show as active)
-            const active = customTab ? false : pathname.startsWith(tab.href);
-            return active ? (
-              <span
-                key={tab.label}
-                className="rounded-md bg-bg-subtle px-3 py-1.5 text-sm font-medium text-text"
-              >
-                {tab.label}
-              </span>
-            ) : (
-              <Link
-                key={tab.label}
-                href={tab.href}
-                {...(tab.href === "/startups" ? directoryEvents : {})}
-                className="rounded-md px-3 py-1.5 text-sm font-medium text-text-muted transition hover:bg-bg-subtle hover:text-text"
-              >
-                {tab.label}
-              </Link>
-            );
-          })}
+        <div className="hidden lg:block">
+          <HeaderNav
+            items={navTabs.map((tab) => ({
+              label: tab.label,
+              href: tab.href,
+            }))}
+            activeIndex={activeIndex}
+          />
         </div>
+
+        <span
+          title="Coming soon"
+          className="wip hidden rounded-md px-3 py-1.5 text-sm font-medium lg:inline"
+        >
+          {baseTabs[baseTabs.length - 1].label}
+        </span>
+
+        {customTab && (
+          <span className="hidden max-w-44 items-center gap-1.5 lg:flex">
+            <span className="truncate rounded-md bg-bg-subtle px-3 py-1.5 text-sm font-medium text-text-muted">
+              {profileLabel}
+            </span>
+          </span>
+        )}
 
         {/* Mobile breadcrumb */}
         <div className="flex min-w-0 items-center gap-1.5 lg:hidden">
@@ -180,8 +144,8 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
         </div>
       </nav>
 
-      {/* Right: theme + user (desktop) / chevron (mobile) */}
-      <div className="flex items-center gap-3">
+      {/* Right: what is coming, theme + user (desktop) / chevron (mobile) */}
+      <div className="flex shrink-0 items-center gap-3">
         <div className="flex h-8 items-center">
           <ThemeToggle />
         </div>

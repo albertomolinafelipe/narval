@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { Loader2 } from "lucide-react";
 import type { Startup } from "@/lib/startup/profile";
 import { countNewArrivals, newSince } from "@/lib/startup/activity";
 import { useAuthGuard } from "@/lib/use-auth-guard";
 import { useStartupsQuery } from "@/lib/api/use-startups-query";
+import { startupPath } from "@/lib/startup-url";
 import { useGeocode } from "@/lib/use-geocode";
 import { useLastVisit } from "@/lib/use-last-visit";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -211,6 +212,7 @@ function DirectoryResults({
   animate: boolean;
   onSelect: () => void;
 }) {
+  const router = useRouter();
   const isMobile = useMediaQuery("(max-width: 767px)");
   const inline = isMobile || !!map;
   const {
@@ -279,6 +281,7 @@ function DirectoryResults({
                   onSelect();
                   handleStartupClick(s);
                 }}
+                onOpen={() => router.push(startupPath(s))}
               />
             );
           })}
