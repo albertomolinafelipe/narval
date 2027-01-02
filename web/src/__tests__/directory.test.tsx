@@ -11,6 +11,8 @@ import { useMediaQuery } from "@/lib/use-media-query";
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
+  // A second click on a row asks the router for the startup's own page.
+  useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("@/lib/use-media-query", () => ({ useMediaQuery: vi.fn() }));
 vi.mock("@/lib/use-auth-guard", () => ({ useAuthGuard: () => () => false }));
