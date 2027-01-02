@@ -105,6 +105,16 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
         </Link>
         <div className="h-4 w-px bg-border" />
 
+        <div className="hidden lg:block">
+          <HeaderNav
+            items={navTabs.map((tab) => ({
+              label: tab.label,
+              href: tab.href,
+            }))}
+            activeIndex={activeIndex}
+          />
+        </div>
+
         {customTab && (
           <span className="hidden max-w-44 items-center gap-1.5 lg:flex">
             <span className="truncate rounded-md bg-bg-subtle px-3 py-1.5 text-sm font-medium text-text-muted">
@@ -126,20 +136,6 @@ export default function AppHeader({ customTab }: AppHeaderProps = {}) {
           )}
         </div>
       </nav>
-
-      {/* Centre: the six sections. Taken out of the flow so it stays centred on
-          the bar whatever the left and right sides happen to hold. */}
-      <div className="pointer-events-none absolute inset-x-0 hidden justify-center lg:flex">
-        <div className="pointer-events-auto">
-          <HeaderNav
-            items={navTabs.map((tab) => ({
-              label: tab.label,
-              href: tab.href,
-            }))}
-            activeIndex={activeIndex}
-          />
-        </div>
-      </div>
 
       {/* Right: what is coming, theme + user (desktop) / chevron (mobile) */}
       <div className="flex shrink-0 items-center gap-3">
